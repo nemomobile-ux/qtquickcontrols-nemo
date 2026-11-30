@@ -28,6 +28,7 @@ private slots:
     void loadTheme();
     void loadThemeFail();
     void checkThemeValues();
+    void exampleThemeHasAllKeys();
 };
 
 #endif // UT_CORETHEME_H

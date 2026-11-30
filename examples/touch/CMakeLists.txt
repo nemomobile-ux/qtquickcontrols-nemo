@@ -23,3 +23,6 @@ install(FILES org.nemomobile.notify.service
 
 install(FILES glacier-components.desktop
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+
+install(FILES themes/glacier_orange.json
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/glacier-components/themes)

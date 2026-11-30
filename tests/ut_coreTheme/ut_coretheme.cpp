@@ -21,6 +21,9 @@
 #include <QtTest/QtTest>
 #include <theme.h>
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
 void Ut_CoreTheme::loadTheme()
 {
     Theme* theme = new Theme();
@@ -76,6 +79,28 @@ void Ut_CoreTheme::checkThemeValues()
     QCOMPARE("#555555", theme->backgroundAccentColor());
     QCOMPARE(1, theme->dpScaleFactor());
     QCOMPARE(1, theme->mmScaleFactor());
+    delete (theme);
+}
+
+// The demo theme of the examples (Buttons page) must define every value of the default theme; a missing key
+// becomes 0 and breaks the layout of every app while the demo theme is active.
+void Ut_CoreTheme::exampleThemeHasAllKeys()
+{
+    QFile defaultFile(QString(SOURCE_DIR) + "/src/core/nemo.json");
+    QFile exampleFile(QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json");
+    QVERIFY(defaultFile.open(QIODevice::ReadOnly));
+    QVERIFY(exampleFile.open(QIODevice::ReadOnly));
+    QJsonObject defaultTheme = QJsonDocument::fromJson(defaultFile.readAll()).object();
+    QJsonObject exampleTheme = QJsonDocument::fromJson(exampleFile.readAll()).object();
+
+    QVERIFY(!defaultTheme.isEmpty());
+    const QStringList keys = defaultTheme.keys();
+    for (const QString& key : keys) {
+        QVERIFY2(exampleTheme.contains(key), qPrintable(key));
+    }
+
+    Theme* theme = new Theme();
+    QCOMPARE(theme->loadTheme(exampleFile.fileName()), true);
     delete (theme);
 }
 
