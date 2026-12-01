@@ -104,4 +104,20 @@ void Ut_CoreTheme::exampleThemeHasAllKeys()
     delete (theme);
 }
 
+// QML bindings to Theme only refresh on themeUpdated(), so a theme change must emit it.
+void Ut_CoreTheme::themeChangeNotifies()
+{
+    Theme* theme = new Theme();
+    QSignalSpy spy(theme, &Theme::themeUpdated);
+
+    QCOMPARE(theme->loadTheme(QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json"), true);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(theme->accentColor(), QString("#e66e2a"));
+
+    QCOMPARE(theme->loadTheme(QString(SOURCE_DIR) + "/src/core/nemo.json"), true);
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(theme->accentColor(), QString("#0091e5"));
+    delete (theme);
+}
+
 QTEST_MAIN(Ut_CoreTheme)
