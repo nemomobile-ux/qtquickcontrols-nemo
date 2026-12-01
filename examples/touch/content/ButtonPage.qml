@@ -59,18 +59,28 @@ Page {
         anchors.centerIn: parent
 
         Button {
+            id: themeButton
             property bool isGlacier: true
+            readonly property string niceTheme: "/usr/share/themes/nemo.json"
+            readonly property string uglyTheme: "/usr/share/glacier-components/themes/glacier_orange.json"
             anchors.margins: 20
             text: isGlacier ? "Set Ugly Theme" : "Set Nice Theme"
             onClicked: {
-                if (isGlacier ) {
-                    Theme.loadTheme("/usr/lib/qt/qml/QtQuick/Controls/Styles/Nemo/themes/glacier_orange.json")
+                const themeFile = themeButton.isGlacier ? themeButton.uglyTheme : themeButton.niceTheme
+                if (Theme.loadTheme(themeFile)) {
+                    themeError.text = ""
+                    themeButton.isGlacier = !themeButton.isGlacier
                 } else {
-                    Theme.loadTheme("/usr/lib/qt/qml/QtQuick/Controls/Styles/Nemo/themes/glacier_black.json")
+                    themeError.text = qsTr("Can't load the theme %1").arg(themeFile)
                 }
-                isGlacier = !isGlacier;
             }
+        }
 
+        Label {
+            id: themeError
+            width: themeButton.width
+            wrapMode: Text.Wrap
+            visible: text !== ""
         }
 
         Button {
