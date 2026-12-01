@@ -91,6 +91,9 @@ Item {
     property variant toolBarLayout
 
     property double speedBumpThreshold: 3/5
+    property int closedY: -drawer.height
+    property int closedX: -drawer.width
+    property int closedCoord: appWindow.isUiPortrait ? closedY : closedX
 
     //those properties are initialized when the header is created
     //(See ApplicationWindow source)
@@ -118,6 +121,11 @@ Item {
 
     function updateHeaderTools() {
         header.toolBarLayout = stackView.currentItem ? stackView.currentItem.headerTools : undefined
+    }
+
+    function slideDrawerTo(coord) {
+        slidingAnim.to = coord
+        slidingAnim.start()
     }
 
     SequentialAnimation {
