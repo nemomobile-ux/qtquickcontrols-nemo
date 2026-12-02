@@ -1,23 +1,12 @@
 set(TESTNAME qmlapplicationwindow)
 
-set(SRC
-    ut_${TESTNAME}.cpp
-    ut_${TESTNAME}.h
-    ${COMMON_SRC}
-)
+add_executable(ut_${TESTNAME} main.cpp)
 
-add_definitions(-DQT_QML_DEBUG=1)
-
-add_executable(ut_${TESTNAME} ${SRC}
-    test.qml)
-
-include_directories(${CMAKE_SOURCE_DIR}/tests/common)
+target_compile_definitions(ut_${TESTNAME} PRIVATE
+    QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 target_link_libraries(ut_${TESTNAME}
-    Qt6::Core
-    Qt6::Test
-    Qt6::Qml
-    Qt6::Quick
-    Qt6::Gui)
+    Qt6::QuickTest)
 
-add_test(NAME ut_${TESTNAME} COMMAND "xvfb-run" ${xvfbParam} ${CMAKE_BINARY_DIR}/tests/ut_qmlApplicationWindow/ut_${TESTNAME})
+add_test(NAME ut_${TESTNAME} COMMAND ut_${TESTNAME} -import ${CMAKE_BINARY_DIR})
+set_tests_properties(ut_${TESTNAME} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
