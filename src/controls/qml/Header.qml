@@ -208,6 +208,8 @@ Item {
         MouseArea {
             id: mouseArea
             anchors.fill: parent
+            // A swipe on the header moves the drawer; the back gesture below must not take it.
+            preventStealing: true
             property bool swiping: false
             property int swipeThreshold: 10
             property int gestureThreshold: drawer.width / 3 //this is only used in landscape
