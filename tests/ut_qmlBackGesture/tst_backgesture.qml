@@ -30,6 +30,19 @@ TestCase {
         }
     }
 
+    // A main menu beside the page stack in landscape, as in glacier-settings.
+    Component {
+        id: menuWindowComponent
+        ApplicationWindow {
+            property alias firstPage: firstPage
+            mainMenuWidth: 200
+            mainMenu: Item {}
+            initialPage: Page {
+                id: firstPage
+            }
+        }
+    }
+
     Component {
         id: pageComponent
         Page {
@@ -207,6 +220,27 @@ TestCase {
         mouseRelease(window.contentItem, point.x, point.y)
         wait(300)
         compare(window.pageStack.depth, 2)
+    }
+
+    // The first page is not shown again beside the main menu; deeper pages still go back.
+    function test_besideMainMenu() {
+        openWindow(menuWindowComponent, 800, 400)
+        verify(window._isSideBySideMainMenuVisible())
+        var point = dragFromEdge(window.pageStack.width / 2)
+        compare(secondPage.x, 0)
+        compare(window.firstPage.visible, false)
+        mouseRelease(window.contentItem, point.x, point.y)
+        wait(300)
+        compare(window.pageStack.depth, 2)
+
+        var thirdPage = window.pageStack.push(pageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        point = dragFromEdge(window.pageStack.width / 2)
+        compare(Math.round(thirdPage.x), Math.round(window.pageStack.width / 2))
+        verify(secondPage.visible)
+        mouseRelease(window.contentItem, point.x, point.y)
+        tryCompare(window.pageStack, "depth", 2)
+        compare(window.pageStack.currentItem, secondPage)
     }
 
     // With the gesture at the right edge the page moves to the left.

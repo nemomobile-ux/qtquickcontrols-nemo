@@ -312,8 +312,10 @@ NemoWindow {
                     anchors.left: direction === 1 ? stackView.left : undefined
                     anchors.right: direction === 1 ? undefined : stackView.right
                     width: threshold
+                    // Beside the main menu the menu stands for the first page; the back button is hidden there too.
                     enabled: applicationWindow.allowExtendedEvents && stackView.depth > 1 && !stackView.busy
                              && !backGestureAnimation.running
+                             && !(stackView.depth === 2 && applicationWindow._isSideBySideMainMenuVisible())
 
                     onDistanceChanged: {
                         if (page) {
