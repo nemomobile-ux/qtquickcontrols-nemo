@@ -30,6 +30,19 @@ TestCase {
         }
     }
 
+    // A main menu beside the page stack in landscape, as in glacier-settings.
+    Component {
+        id: menuWindowComponent
+        ApplicationWindow {
+            property alias firstPage: firstPage
+            mainMenuWidth: 200
+            mainMenu: Item {}
+            initialPage: Page {
+                id: firstPage
+            }
+        }
+    }
+
     Component {
         id: pageComponent
         Page {
@@ -99,15 +112,16 @@ TestCase {
         var stackWidth = window.pageStack.width
         var point = dragFromEdge(stackWidth / 8)
 
-        compare(Math.round(secondPage.x), Math.round(stackWidth / 8))
+        fuzzyCompare(secondPage.x, stackWidth / 8, 1)
         verify(window.firstPage.visible)
-        compare(Math.round(window.firstPage.x), Math.round((stackWidth / 8 - stackWidth) / 3))
+        fuzzyCompare(window.firstPage.x, (stackWidth / 8 - stackWidth) / 3, 1)
 
         mouseRelease(window.contentItem, point.x, point.y)
         tryCompare(secondPage, "x", 0)
+        // Hidden when the animation ends, which can be after x has reached 0
+        tryCompare(window.firstPage, "visible", false)
         compare(window.pageStack.depth, 2)
         compare(window.pageStack.currentItem, secondPage)
-        compare(window.firstPage.visible, false)
         compare(window.firstPage.x, 0)
         // The drag doesn't click the page.
         compare(secondPage.clicks, 0)
@@ -123,8 +137,8 @@ TestCase {
         var stackWidth = window.pageStack.width
         var point = dragFromEdge(stackWidth / 2)
 
-        compare(Math.round(secondPage.x), Math.round(stackWidth / 2))
-        compare(Math.round(window.firstPage.x), Math.round(-stackWidth / 6))
+        fuzzyCompare(secondPage.x, stackWidth / 2, 1)
+        fuzzyCompare(window.firstPage.x, -stackWidth / 6, 1)
 
         mouseRelease(window.contentItem, point.x, point.y)
         tryCompare(window.pageStack, "depth", 1)
@@ -209,6 +223,27 @@ TestCase {
         compare(window.pageStack.depth, 2)
     }
 
+    // The first page is not shown again beside the main menu; deeper pages still go back.
+    function test_besideMainMenu() {
+        openWindow(menuWindowComponent, 800, 400)
+        verify(window._isSideBySideMainMenuVisible())
+        var point = dragFromEdge(window.pageStack.width / 2)
+        compare(secondPage.x, 0)
+        compare(window.firstPage.visible, false)
+        mouseRelease(window.contentItem, point.x, point.y)
+        wait(300)
+        compare(window.pageStack.depth, 2)
+
+        var thirdPage = window.pageStack.push(pageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        point = dragFromEdge(window.pageStack.width / 2)
+        compare(Math.round(thirdPage.x), Math.round(window.pageStack.width / 2))
+        verify(secondPage.visible)
+        mouseRelease(window.contentItem, point.x, point.y)
+        tryCompare(window.pageStack, "depth", 2)
+        compare(window.pageStack.currentItem, secondPage)
+    }
+
     // With the gesture at the right edge the page moves to the left.
     function test_rightEdge() {
         openWindow(windowComponent, 400, 600)
@@ -222,8 +257,8 @@ TestCase {
             mouseMove(window.contentItem, point.x, point.y, 50, Qt.LeftButton)
         }
         wait(200)
-        compare(Math.round(secondPage.x), Math.round(-stackWidth / 2))
-        compare(Math.round(window.firstPage.x), Math.round(stackWidth / 6))
+        fuzzyCompare(secondPage.x, -stackWidth / 2, 1)
+        fuzzyCompare(window.firstPage.x, stackWidth / 6, 1)
         mouseRelease(window.contentItem, point.x, point.y)
         tryCompare(window.pageStack, "depth", 1)
     }
