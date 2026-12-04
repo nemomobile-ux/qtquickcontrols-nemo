@@ -292,6 +292,103 @@ NemoWindow {
                 }
 
 
+                // Back gesture: a drag from the edge of the page stack moves the current page with the finger and
+                // shows the previous page under it. A tap or a vertical drag goes through to the page.
+                // This item is below the page stack: an item above it would take the press from the page.
+                Item {
+                    id: backGesture
+
+                    readonly property int direction: applicationWindow.backGestureEdge === Qt.RightEdge ? -1 : 1
+                    // The width of the edge area and the distance needed to go back
+                    readonly property real threshold: stackView.width * applicationWindow.backGestureThreshold
+                    // How far the current page is moved, from 0 to stackView.width
+                    property real distance: 0
+                    property Item page: null
+                    property Item previousPage: null
+                    property bool popOnFinish: false
+
+                    anchors.top: stackView.top
+                    anchors.bottom: stackView.bottom
+                    anchors.left: direction === 1 ? stackView.left : undefined
+                    anchors.right: direction === 1 ? undefined : stackView.right
+                    width: threshold
+                    // Beside the main menu the menu stands for the first page; the back button is hidden there too.
+                    enabled: applicationWindow.allowExtendedEvents && stackView.depth > 1 && !stackView.busy
+                             && !backGestureAnimation.running
+                             && !(stackView.depth === 2 && applicationWindow._isSideBySideMainMenuVisible())
+
+                    onDistanceChanged: {
+                        if (page) {
+                            page.x = direction * distance
+                            previousPage.x = direction * (distance - stackView.width) / 3
+                        }
+                    }
+
+                    // The moving page gets the window background, so the previous page doesn't show through it.
+                    Rectangle {
+                        parent: backGesture.page
+                        z: -1
+                        anchors.fill: parent
+                        color: Theme.backgroundColor
+                    }
+
+                    DragHandler {
+                        id: backDrag
+                        target: null
+                        // The axes are in window coordinates, the content may be rotated.
+                        xAxis.enabled: contentArea.rotation % 180 === 0
+                        yAxis.enabled: contentArea.rotation % 180 !== 0
+
+                        onActiveChanged: {
+                            if (active) {
+                                backGesture.page = stackView.currentItem
+                                backGesture.previousPage = stackView.get(stackView.depth - 2, StackView.ForceLoad)
+                                backGesture.previousPage.visible = true
+                            } else {
+                                // The velocity is in window coordinates; map it to the rotated content.
+                                const origin = backGesture.mapFromItem(null, 0, 0)
+                                const velocity = backGesture.mapFromItem(null, centroid.velocity.x, centroid.velocity.y)
+                                const speed = backGesture.direction * (velocity.x - origin.x)
+                                if (backGesture.distance >= backGesture.threshold) {
+                                    backGesture.popOnFinish = speed > -stackView.width
+                                } else {
+                                    backGesture.popOnFinish = speed > stackView.width
+                                }
+                                backGestureAnimation.to = backGesture.popOnFinish ? stackView.width : 0
+                                backGestureAnimation.start()
+                            }
+                        }
+                        onCentroidChanged: {
+                            if (active) {
+                                const moved = backGesture.direction * (centroid.position.x - centroid.pressPosition.x)
+                                backGesture.distance = Math.max(0, Math.min(moved, stackView.width))
+                            }
+                        }
+                    }
+
+                    NumberAnimation {
+                        id: backGestureAnimation
+                        target: backGesture
+                        property: "distance"
+                        duration: 200
+                        easing.type: Easing.OutCubic
+
+                        onFinished: {
+                            const page = backGesture.page
+                            const previousPage = backGesture.previousPage
+                            backGesture.page = null
+                            backGesture.distance = 0
+                            if (backGesture.popOnFinish) {
+                                stackView.pop(StackView.Immediate)
+                            } else {
+                                previousPage.visible = false
+                            }
+                            page.x = 0
+                            previousPage.x = 0
+                        }
+                    }
+                }
+
                 StackView {
                     id: stackView
                     anchors.top: mainMenuArea.top

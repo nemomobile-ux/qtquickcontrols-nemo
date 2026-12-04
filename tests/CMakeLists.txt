@@ -40,3 +40,8 @@ add_subdirectory(ut_qmlTextField)
 add_subdirectory(ut_qmlTimePicker)
 add_subdirectory(ut_qmlToolButton)
 add_subdirectory(ut_singletonOwnership)
+
+find_package(Qt6 COMPONENTS QuickTest QUIET)
+if(Qt6QuickTest_FOUND)
+    add_subdirectory(ut_qmlBackGesture)
+endif()

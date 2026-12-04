@@ -23,9 +23,7 @@
 
 #include <QGuiApplication>
 #include <QInputMethod>
-#include <QMouseEvent>
 #include <QScreen>
-#include <QTouchEvent>
 
 #include <QtGlobal>
 
@@ -50,9 +48,6 @@ NemoWindow::NemoWindow(QWindow* parent)
     : QQuickWindow(parent)
     , m_filter(new EditFilter(this))
     , m_screen(nullptr)
-    , m_gestureInput(GestureInput::None)
-    , m_gestureTriggered(false)
-    , m_gestureStartPos()
     , m_allowExtendedEvents(!qEnvironmentVariableIsSet("NEMO_DISABLE_EXTENDED_EVENTS"))
     , m_backGestureThreshold(0.25)
     , m_backGestureEdge(Qt::LeftEdge)
@@ -74,7 +69,6 @@ NemoWindow::NemoWindow(QWindow* parent)
 
     attachScreen(screen());
     connect(this, &QWindow::screenChanged, this, attachScreen);
-    connect(m_filter, &EditFilter::touchEvent, this, &NemoWindow::touchEventHandler);
     connect(m_filter, &EditFilter::backEvent, this, &NemoWindow::goBack);
 }
 
@@ -114,70 +108,6 @@ void NemoWindow::keyPressEvent(QKeyEvent* event)
         break;
     }
     QQuickWindow::keyPressEvent(event);
-}
-
-void NemoWindow::mousePressEvent(QMouseEvent* event)
-{
-    if (!event || event->source() != Qt::MouseEventNotSynthesized) {
-        cancelBackGesture();
-        return;
-    }
-
-    beginBackGesture(GestureInput::Mouse, event->position());
-}
-
-void NemoWindow::mouseReleaseEvent(QMouseEvent* event)
-{
-    if (!event || m_gestureInput != GestureInput::Mouse) {
-        if (event && event->source() != Qt::MouseEventNotSynthesized) {
-            cancelBackGesture();
-        }
-        return;
-    }
-
-    finishBackGesture(event->position());
-}
-
-void NemoWindow::mouseMoveEvent(QMouseEvent* event)
-{
-    if (!event || m_gestureInput != GestureInput::Mouse) {
-        return;
-    }
-
-    updateBackGesture(event->position());
-}
-
-void NemoWindow::touchEventHandler(QEvent* event)
-{
-    auto* tEvent = static_cast<QTouchEvent*>(event);
-    if (!tEvent || tEvent->points().isEmpty()) {
-        return;
-    }
-
-    const QPointF pos = tEvent->points().first().position();
-
-    switch (event->type()) {
-    case QEvent::TouchBegin:
-        beginBackGesture(GestureInput::Touch, pos);
-        break;
-    case QEvent::TouchUpdate:
-        if (m_gestureInput == GestureInput::Touch) {
-            updateBackGesture(pos);
-        }
-        break;
-    case QEvent::TouchEnd:
-        if (m_gestureInput == GestureInput::Touch) {
-            finishBackGesture(pos);
-        }
-        break;
-    case QEvent::TouchCancel:
-        if (m_gestureInput == GestureInput::Touch) {
-            cancelBackGesture();
-        }
-        break;
-    default:
-        break;
-    }
 }
 
 bool NemoWindow::allowExtendedEvents() const
@@ -235,86 +165,4 @@ void NemoWindow::setBackGestureEdge(Qt::Edge edge)
 
     m_backGestureEdge = edge;
     emit backGestureEdgeChanged();
-}
-
-void NemoWindow::beginBackGesture(GestureInput input, const QPointF& pos)
-{
-    if (input == GestureInput::None) {
-        return;
-    }
-
-    if (m_gestureInput != GestureInput::None && m_gestureInput != input) {
-        return;
-    }
-
-    m_gestureInput = input;
-    m_gestureStartPos = pos;
-    m_gestureTriggered = false;
-
-    if (!allowExtendedEvents() || !isWithinBackGestureEdge(pos)) {
-        cancelBackGesture();
-    }
-}
-
-void NemoWindow::updateBackGesture(const QPointF& pos)
-{
-    if (m_gestureInput == GestureInput::None) {
-        return;
-    }
-
-    if (!allowExtendedEvents() || !isWithinBackGestureEdge(m_gestureStartPos)) {
-        cancelBackGesture();
-        return;
-    }
-
-    m_gestureTriggered = hasReachedBackGestureDistance(pos);
-}
-
-void NemoWindow::finishBackGesture(const QPointF& pos)
-{
-    if (m_gestureInput == GestureInput::None) {
-        return;
-    }
-
-    updateBackGesture(pos);
-    if (m_gestureTriggered && allowExtendedEvents()) {
-        emit goBack();
-    }
-
-    cancelBackGesture();
-}
-
-void NemoWindow::cancelBackGesture()
-{
-    m_gestureInput = GestureInput::None;
-    m_gestureTriggered = false;
-    m_gestureStartPos = QPointF();
-}
-
-bool NemoWindow::isWithinBackGestureEdge(const QPointF& pos) const
-{
-    const qreal edgeArea = qMax<qreal>(0.0, width() * m_backGestureThreshold);
-
-    switch (m_backGestureEdge) {
-    case Qt::LeftEdge:
-        return pos.x() <= edgeArea;
-    case Qt::RightEdge:
-        return pos.x() >= (width() - edgeArea);
-    default:
-        return false;
-    }
-}
-
-bool NemoWindow::hasReachedBackGestureDistance(const QPointF& pos) const
-{
-    const qreal distanceThreshold = qMax<qreal>(0.0, width() * m_backGestureThreshold);
-
-    switch (m_backGestureEdge) {
-    case Qt::LeftEdge:
-        return (pos.x() - m_gestureStartPos.x()) >= distanceThreshold;
-    case Qt::RightEdge:
-        return (m_gestureStartPos.x() - pos.x()) >= distanceThreshold;
-    default:
-        return false;
-    }
 }
