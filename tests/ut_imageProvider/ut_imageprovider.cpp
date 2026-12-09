@@ -21,6 +21,13 @@
 #include <QtTest/QtTest>
 #include <nemoimageprovider.h>
 
+void Ut_ImageProvider::initTestCase()
+{
+    if (!QFile::exists("/usr/share/themes/glacier/index.theme")) {
+        QSKIP("The provider reads the installed glacier theme (nemo-theme-glacier), which is missing");
+    }
+}
+
 void Ut_ImageProvider::getImage()
 {
     NemoImageProvider* imageProvider = new NemoImageProvider();

@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  tests:
+    uses: nemomobile-ux/.github/.github/workflows/build-test.yml@v2
+    with:
+      package: qtquickcontrols-nemo
+      # ctest starts the QML tests through xvfb-run (tests/CMakeLists.txt); they still run offscreen.
+      # The image://theme icons (DatePicker, HeaderToolsLayout, ut_imageprovider) come from the glacier theme.
+      extra-packages: xvfb-run nemo-theme-glacier
+      plain: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+        cmake --build build
+        QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      asan: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer"
+        cmake --build build
+        export ASAN_OPTIONS=detect_leaks=0
+        QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      valgrind: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+        cmake --build build
+        tests/run-valgrind.sh build

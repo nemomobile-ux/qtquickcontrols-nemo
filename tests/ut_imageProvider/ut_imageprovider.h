@@ -25,6 +25,8 @@
 class Ut_ImageProvider : public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase();
+
     void getImage();
     void getWrongImage();
     void getImageBySize();
