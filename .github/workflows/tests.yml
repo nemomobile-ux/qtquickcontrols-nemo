@@ -11,7 +11,8 @@ jobs:
     with:
       package: qtquickcontrols-nemo
       # ctest starts the QML tests through xvfb-run (tests/CMakeLists.txt); they still run offscreen.
-      extra-packages: xvfb-run
+      # The image://theme icons (DatePicker, HeaderToolsLayout, ut_imageprovider) come from the glacier theme.
+      extra-packages: xvfb-run nemo-theme-glacier
       plain: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
         cmake --build build
