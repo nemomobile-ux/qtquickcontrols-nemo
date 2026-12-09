@@ -1,0 +1,15 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  tests:
+    uses: nemomobile-ux/.github/.github/workflows/build-test.yml@v2
+    with:
+      package: qtquickcontrols-nemo
+      # ctest starts the QML tests through xvfb-run.
+      extra-packages: xvfb-run
+      variants: '["plain", "asan", "valgrind"]'

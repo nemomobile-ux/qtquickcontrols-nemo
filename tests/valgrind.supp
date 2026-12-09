@@ -1,0 +1,9 @@
+# Valgrind suppressions for the unit tests (tests/run-valgrind.sh).
+
+# QtCore's vectorized string and metaobject lookups read 16 bytes at a time and may cross the end of a heap block
+# inside the same aligned word; the extra bytes are never used.
+{
+   qtcore-simd-overread
+   Memcheck:Addr16
+   obj:*/libQt6Core.so*
+}
