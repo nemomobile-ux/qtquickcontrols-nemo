@@ -19,6 +19,7 @@
 
 #include "ut_imageprovider.h"
 #include <QtTest/QtTest>
+#include <QTemporaryDir>
 #include <nemoimageprovider.h>
 
 void Ut_ImageProvider::initTestCase()
@@ -76,6 +77,27 @@ void Ut_ImageProvider::getPximapBySize()
 
     QCOMPARE(providerPixmap.width(), 95);
     QCOMPARE(providerPixmap.height(), 105);
+}
+
+void Ut_ImageProvider::getHicolorPngIcon()
+{
+    // Flatpak apps export PNG icons in sized hicolor directories of an XDG data directory
+    QTemporaryDir dataDir;
+    QStringList sizes = QStringList() << "64" << "128";
+    for (const QString& size : sizes) {
+        QString appsDir = dataDir.path() + "/icons/hicolor/" + size + "x" + size + "/apps";
+        QVERIFY(QDir().mkpath(appsDir));
+        QImage icon(size.toInt(), size.toInt(), QImage::Format_ARGB32);
+        icon.fill(Qt::red);
+        QVERIFY(icon.save(appsDir + "/io.example.FlatpakApp.png"));
+    }
+    qputenv("XDG_DATA_HOME", dataDir.path().toUtf8() + "/home");
+    qputenv("XDG_DATA_DIRS", dataDir.path().toUtf8());
+
+    NemoImageProvider* imageProvider = new NemoImageProvider();
+    QImage providerImage = imageProvider->requestImage(QString("io.example.FlatpakApp"), nullptr, QSize());
+
+    QCOMPARE(providerImage.width(), 128);
 }
 
 QTEST_MAIN(Ut_ImageProvider)
