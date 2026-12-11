@@ -30,7 +30,6 @@ public:
     explicit EditFilter(QObject* parent = 0);
 
 signals:
-    void touchEvent(QEvent* event);
     void backEvent();
 
 protected:

@@ -55,10 +55,6 @@ bool EditFilter::eventFilter(QObject* obj, QEvent* event)
         }
     }
 
-    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchEnd) {
-        emit touchEvent(event);
-    }
-
     if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::TouchBegin) {
         std::shared_ptr<NemoFocusSingleton> nemoFocus = NemoFocusSingleton::instance();
         if (nemoFocus->edit() != NULL) {
