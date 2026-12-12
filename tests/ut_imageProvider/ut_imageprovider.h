@@ -34,6 +34,7 @@ private slots:
     void getPximap();
     void getWrongPximap();
     void getPximapBySize();
+    void getHicolorPngIcon();
 };
 
 #endif // UT_IMAGEPROVIDER_H

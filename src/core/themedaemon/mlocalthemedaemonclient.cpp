@@ -45,6 +45,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QSettings>
+#include <QStandardPaths>
 
 #ifndef QT_INSTALL_QML
 #error QT_INSTALL_QML is not set!
@@ -199,19 +200,25 @@ QImage MLocalThemeDaemonClient::readImage(const QString& id) const
             }
         }
         qCDebug(lcNemoControlsCoreLog) << "Unknown theme image:" << id;
-        QDir hicolorIconsDir("/usr/share/icons/hicolor/scalable/");
-        if (hicolorIconsDir.exists()) {
-            qCDebug(lcNemoControlsCoreLog) << "trying load into hicolor scalable dir";
-            QDirIterator it("/usr/share/icons/hicolor/scalable/", QStringList() << "*.svg", QDir::Files, QDirIterator::Subdirectories);
-
+        // Application icons: hicolor in every XDG data directory (Flatpak exports too), SVG or the largest PNG
+        QImage largestPng;
+        const QStringList hicolorDirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation,
+            QStringLiteral("icons/hicolor"), QStandardPaths::LocateDirectory);
+        for (const QString& hicolorDir : hicolorDirs) {
+            QDirIterator it(hicolorDir, QStringList() << id + ".svg" << id + ".png", QDir::Files,
+                QDirIterator::Subdirectories);
             while (it.hasNext()) {
                 QString file = it.next();
-                if (file.contains(id + ".svg")) {
-                    QImage image(file);
+                QImage image(file);
+                if (file.endsWith(QLatin1String(".svg")) && !image.isNull()) {
                     return image;
+                }
+                if (image.width() > largestPng.width()) {
+                    largestPng = image;
                 }
             }
         }
+        return largestPng;
     }
     return QImage();
 }
