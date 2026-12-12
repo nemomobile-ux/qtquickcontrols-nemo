@@ -18,6 +18,7 @@
  */
 
 #include "ut_qmllistviewitemwithactions.h"
+#include <QQuickItem>
 #include <QtTest/QtTest>
 #include <qmltest.h>
 
@@ -26,6 +27,26 @@ void Ut_QmlListViewItemWithActions::checkWarning()
     QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/test.qml");
     QEXPECT_FAIL("", "Default icon images/listview-icon-template-s.svg is in qrc:/images/images/", Continue);
     QCOMPARE(test->warnings(), 0);
+}
+
+void Ut_QmlListViewItemWithActions::hiddenActionsTakeNoClicks()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/actions.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QObject* root = test->rootObject();
+
+    // The hidden action lies left of the item, at x 100-200 of the window.
+    QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(150, 50));
+    QCOMPARE(root->property("actionClicks").toInt(), 0);
+
+    // Press and hold shows the actions inside the item; the action is then at x 200-300.
+    QTest::mousePress(test, Qt::LeftButton, Qt::NoModifier, QPoint(400, 50));
+    QTest::qWait(1200);
+    QTest::mouseRelease(test, Qt::LeftButton, Qt::NoModifier, QPoint(400, 50));
+    QTest::qWait(400);
+    QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(250, 50));
+    QCOMPARE(root->property("actionClicks").toInt(), 1);
+    delete test;
 }
 
 QTEST_MAIN(Ut_QmlListViewItemWithActions)

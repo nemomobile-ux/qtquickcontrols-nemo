@@ -39,6 +39,7 @@ Item {
     id: listViewItemWithActions
     width: parent ? parent.width : 0
     height: Theme.itemHeightLarge
+    clip: true
 
     property string label: ""
 
