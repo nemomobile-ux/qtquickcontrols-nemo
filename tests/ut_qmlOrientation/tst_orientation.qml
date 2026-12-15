@@ -1,0 +1,123 @@
+import QtQuick
+import QtTest
+
+import Nemo.Controls
+
+TestCase {
+    id: testCase
+    name: "Orientation"
+    when: windowShown
+
+    Component {
+        id: windowComponent
+        ApplicationWindow {
+            width: 400
+            height: 800
+            visible: true
+            _screenOrientation: Qt.PortraitOrientation
+            initialPage: Page {}
+        }
+    }
+
+    Component {
+        id: plainWindowComponent
+        ApplicationWindow {
+            width: 800
+            height: 400
+            visible: true
+            initialPage: Page {}
+        }
+    }
+
+    Component {
+        id: pageComponent
+        Page {}
+    }
+
+    Component {
+        id: landscapePageComponent
+        Page {
+            allowedOrientations: Qt.LandscapeOrientation
+        }
+    }
+
+    function createWindow() {
+        var window = createTemporaryObject(windowComponent, testCase)
+        verify(!!window, "Object exists")
+        waitForRendering(window.contentItem)
+        return window
+    }
+
+    // Window coordinates of the top of the page: the edge that the content shows as "up"
+    function upDirection(window) {
+        var page = window.pageStack.currentItem
+        var top = page.mapToItem(null, page.width / 2, 0)
+        var bottom = page.mapToItem(null, page.width / 2, page.height)
+        if (Math.abs(top.x - bottom.x) > Math.abs(top.y - bottom.y)) {
+            return top.x < bottom.x ? "left" : "right"
+        }
+        return top.y < bottom.y ? "top" : "bottom"
+    }
+
+    function test_followsScreen_data() {
+        return [
+            // Qt's Wayland client reports InvertedLandscape when the right side of the phone is up
+            {tag: "right side up", orientation: Qt.InvertedLandscapeOrientation, up: "right", portrait: false},
+            {tag: "left side up", orientation: Qt.LandscapeOrientation, up: "left", portrait: false},
+            {tag: "upside down", orientation: Qt.InvertedPortraitOrientation, up: "bottom", portrait: true}
+        ]
+    }
+
+    function test_followsScreen(data) {
+        var window = createWindow()
+        tryVerify(function() { return upDirection(window) === "top" })
+        compare(window.isUiPortrait, true)
+
+        window._screenOrientation = data.orientation
+        tryVerify(function() { return upDirection(window) === data.up }, 2000)
+        compare(window.isUiPortrait, data.portrait)
+        compare(window.contentOrientation, data.orientation)
+
+        // The page fills the window apart from the header
+        var page = window.pageStack.currentItem
+        compare(page.width > page.height, !data.portrait)
+
+        window._screenOrientation = Qt.PortraitOrientation
+        tryVerify(function() { return upDirection(window) === "top" }, 2000)
+        compare(window.isUiPortrait, true)
+    }
+
+    // The screen of the offscreen platform is landscape, as a desktop or a virtual machine: no rotation
+    function test_landscapeScreen() {
+        compare(Screen.primaryOrientation, Qt.LandscapeOrientation)
+        var window = createTemporaryObject(plainWindowComponent, testCase)
+        waitForRendering(window.contentItem)
+        wait(500)
+        compare(upDirection(window), "top")
+        compare(window.isUiPortrait, false)
+    }
+
+    function test_newPageKeepsOrientation() {
+        var window = createWindow()
+        window._screenOrientation = Qt.LandscapeOrientation
+        tryVerify(function() { return upDirection(window) === "left" }, 2000)
+
+        window.pageStack.push(pageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        wait(500)
+        compare(upDirection(window), "left")
+    }
+
+    // A page that allows one orientation keeps it, the page below it follows the screen again
+    function test_pageRestrictsOrientation() {
+        var window = createWindow()
+        window.pageStack.push(landscapePageComponent)
+        tryVerify(function() { return upDirection(window) === "left" }, 2000)
+        window._screenOrientation = Qt.InvertedLandscapeOrientation
+        wait(500)
+        compare(upDirection(window), "left")
+
+        window.pageStack.pop()
+        tryVerify(function() { return upDirection(window) === "right" }, 2000)
+    }
+}
