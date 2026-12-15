@@ -62,9 +62,12 @@ TestCase {
     function test_followsScreen_data() {
         return [
             // Qt's Wayland client reports InvertedLandscape when the right side of the phone is up
-            {tag: "right side up", orientation: Qt.InvertedLandscapeOrientation, up: "right", portrait: false},
-            {tag: "left side up", orientation: Qt.LandscapeOrientation, up: "left", portrait: false},
-            {tag: "upside down", orientation: Qt.InvertedPortraitOrientation, up: "bottom", portrait: true}
+            {tag: "right side up", orientation: Qt.InvertedLandscapeOrientation, up: "right", portrait: false,
+             content: Qt.LandscapeOrientation},
+            {tag: "left side up", orientation: Qt.LandscapeOrientation, up: "left", portrait: false,
+             content: Qt.InvertedLandscapeOrientation},
+            {tag: "upside down", orientation: Qt.InvertedPortraitOrientation, up: "bottom", portrait: true,
+             content: Qt.InvertedPortraitOrientation}
         ]
     }
 
@@ -76,7 +79,8 @@ TestCase {
         window._screenOrientation = data.orientation
         tryVerify(function() { return upDirection(window) === data.up }, 2000)
         compare(window.isUiPortrait, data.portrait)
-        compare(window.contentOrientation, data.orientation)
+        // Maliit rotates the keyboard by this value, so it is the orientation that the content is drawn in
+        compare(window.contentOrientation, data.content)
 
         // The page fills the window apart from the header
         var page = window.pageStack.currentItem
