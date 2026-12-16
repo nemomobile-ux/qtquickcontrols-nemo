@@ -93,4 +93,12 @@ TestCase {
         compare(window.firstFocusLost, 0)
         verify(window.first.activeFocus)
     }
+
+    // A field without focus must not stay registered: it blocks the Return and Backspace keys as back keys
+    function test_fieldIsUnregistered() {
+        var window = createWindow()
+        compare(NemoFocus.edit, window.first)
+        window.first.focus = false
+        compare(NemoFocus.edit, null)
+    }
 }

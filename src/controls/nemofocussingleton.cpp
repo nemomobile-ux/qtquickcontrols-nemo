@@ -29,7 +29,10 @@ NemoFocusSingleton::NemoFocusSingleton(QObject* parent)
 
 void NemoFocusSingleton::nemoregister(QObject* edit)
 {
-    m_edit = edit;
+    if (m_edit != edit) {
+        m_edit = edit;
+        emit editChanged();
+    }
 }
 
 std::shared_ptr<NemoFocusSingleton> NemoFocusSingleton::instance()
