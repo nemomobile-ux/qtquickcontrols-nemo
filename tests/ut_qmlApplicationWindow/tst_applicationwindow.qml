@@ -12,9 +12,22 @@ TestCase {
         id: windowComponent
         ApplicationWindow {
             property alias page: page
+            property int destroyedPages: 0
             initialPage: Page {
                 id: page
             }
+        }
+    }
+
+    Component {
+        id: menuWindowComponent
+        ApplicationWindow {
+            id: menuWindow
+            property Item menu
+            mainMenu: Item {
+                Component.onCompleted: menuWindow.menu = this
+            }
+            initialPage: Page { }
         }
     }
 
@@ -74,6 +87,50 @@ TestCase {
     function test_keyboardSize(data) {
         var window = createWindow(windowComponent, 400, 600)
         compare(window._keyboardSizeAtContentBottom(data.rect, data.rotation, data.width, data.height), data.size)
+        window.destroy()
+    }
+
+    // A page that the window created is destroyed when it leaves the stack.
+    function test_pageIsDestroyed_data() {
+        return [
+            {tag: "pop", replace: false},
+            {tag: "replace", replace: true}
+        ]
+    }
+
+    function test_pageIsDestroyed(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        window.push(Qt.resolvedUrl("TestPage.qml"), {window: window})
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.depth, 2)
+        compare(window.destroyedPages, 0)
+        if (data.replace) {
+            window.replace(Qt.resolvedUrl("TestPage.qml"))
+        } else {
+            window.pop()
+        }
+        tryVerify(function() { return window.destroyedPages === 1 })
+        compare(window.pageStack.depth, data.replace ? 2 : 1)
+        window.destroy()
+    }
+
+    // The keyboard grows, for example for word suggestions, while the space for it is still animated.
+    function test_keyboardGrowsDuringAnimation() {
+        var window = createWindow(windowComponent, 400, 800)
+        window.pageStack.imSize = 200
+        wait(50)
+        window.pageStack.imSize = 300
+        wait(500)
+        compare(window.pageStack.panelSize, 300)
+        window.destroy()
+    }
+
+    // The menu ends at the bottom of the screen, not below it.
+    function test_mainMenuHeight() {
+        var window = createWindow(menuWindowComponent, 400, 800)
+        var menu = window.menu
+        verify(menu.height > 0)
+        compare(Math.round(menu.mapToItem(null, 0, menu.height).y), 800)
         window.destroy()
     }
 

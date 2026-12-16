@@ -63,7 +63,12 @@ NemoWindow {
     function _isSideBySideMainMenuVisible() {
         // When the main menu is shown as a persistent side panel (visible but not full-screen),
         // navigation switches the content page while keeping the side menu visible.
-        return mainMenuArea.width > 0 && mainMenuArea.width < applicationWindow.width
+        return mainMenuArea.width > 0 && mainMenuArea.width < contentArea.width
+    }
+
+    // StackView destroys only the pages that it creates itself.
+    function _destroyWhenRemoved(page) {
+        page.StackView.removed.connect(function() { page.destroy() })
     }
 
     // Safe wrappers for StackView navigation:
@@ -82,6 +87,7 @@ NemoWindow {
                     console.warn("Error creating object from component", url, component.errorString())
                     pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
                 } else if (_isSideBySideMainMenuVisible()) {
+                    _destroyWhenRemoved(page)
                     // In side-by-side mode the menu stays visible as a panel, so navigation
                     // switches the content view. Keep the root item below the selected content
                     // (push from depth 1, replace thereafter) to preserve back/up navigation
@@ -92,6 +98,7 @@ NemoWindow {
                         pageStack.replace(page)
                     }
                 } else {
+                    _destroyWhenRemoved(page)
                     pageStack.push(page)
                 }
             } else if (component.status === Component.Error) {
@@ -129,6 +136,7 @@ NemoWindow {
                     console.warn("Error creating object from component", url, component.errorString())
                     pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
                 } else {
+                    _destroyWhenRemoved(page)
                     pageStack.replace(page)
                 }
             } else if (component.status === Component.Error) {
@@ -295,7 +303,6 @@ NemoWindow {
 
                 Loader{
                     id: mainMenuArea
-                    height: parent.height
                     clip: true
                     visible: width != 0
                     width: if(sourceComponent === null) {
@@ -314,6 +321,7 @@ NemoWindow {
 
                     anchors{
                         top: applicationWindow.isUiPortrait ? toolBar.bottom : parent.top
+                        bottom: parent.bottom
                         left: applicationWindow.isUiPortrait ? parent.left : toolBar.right
                     }
 
@@ -380,6 +388,7 @@ NemoWindow {
                             imShowAnimation.to = imSize
                             imShowAnimation.start()
                         } else {
+                            imShowAnimation.stop()
                             panelSize = imSize
                         }
 
