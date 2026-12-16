@@ -75,7 +75,6 @@ NemoWindow::NemoWindow(QWindow* parent)
     attachScreen(screen());
     connect(this, &QWindow::screenChanged, this, attachScreen);
     connect(m_filter, &EditFilter::touchEvent, this, &NemoWindow::touchEventHandler);
-    connect(m_filter, &EditFilter::backEvent, this, &NemoWindow::goBack);
 }
 
 Qt::ScreenOrientation NemoWindow::primaryOrientation() const

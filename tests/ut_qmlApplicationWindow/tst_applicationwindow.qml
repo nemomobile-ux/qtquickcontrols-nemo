@@ -47,6 +47,34 @@ TestCase {
         return window
     }
 
+    SignalSpy {
+        id: backSpy
+        signalName: "goBack"
+    }
+
+    // One key press goes back by one page, not two.
+    function test_backKey_data() {
+        return [
+            {tag: "Escape", key: Qt.Key_Escape, extended: true, count: 1},
+            {tag: "Return", key: Qt.Key_Return, extended: true, count: 1},
+            {tag: "Backspace", key: Qt.Key_Backspace, extended: true, count: 1},
+            {tag: "Escape, extended events off", key: Qt.Key_Escape, extended: false, count: 0}
+        ]
+    }
+
+    function test_backKey(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        window.allowExtendedEvents = data.extended
+        window.requestActivate()
+        tryCompare(window, "active", true)
+        backSpy.target = window
+        backSpy.clear()
+        keyClick(data.key)
+        compare(backSpy.count, data.count)
+        backSpy.target = null
+        window.destroy()
+    }
+
     // keyboardRect is in window coordinates, as Qt.inputMethod.keyboardRectangle.
     function test_keyboardSize_data() {
         return [

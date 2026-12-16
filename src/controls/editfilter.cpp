@@ -32,29 +32,6 @@ EditFilter::EditFilter(QObject* parent)
 
 bool EditFilter::eventFilter(QObject* obj, QEvent* event)
 {
-    if (event->type() == QEvent::KeyPress) {
-        QKeyEvent* keyEvent = static_cast<QKeyEvent*>(event);
-        int key = keyEvent->key();
-        if (key == Qt::Key_Backspace
-            || key == Qt::Key_Return
-            || key == Qt::Key_Escape) {
-            QObject* focusObject = QGuiApplication::focusObject();
-            const bool textInputFocused = NemoFocusSingleton::instance()->edit() != nullptr
-                || (focusObject
-                    && (focusObject->inherits("QQuickTextInput")
-                        || focusObject->inherits("QQuickTextEdit")))
-                || (QGuiApplication::inputMethod()
-                    && QGuiApplication::inputMethod()->queryFocusObject(Qt::ImEnabled, QVariant()).toBool());
-
-            const bool isEditKey = key == Qt::Key_Backspace
-                || key == Qt::Key_Return
-                || key == Qt::Key_Enter;
-            if (!(isEditKey && textInputFocused)) {
-                emit backEvent();
-            }
-        }
-    }
-
     if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchEnd) {
         emit touchEvent(event);
     }
