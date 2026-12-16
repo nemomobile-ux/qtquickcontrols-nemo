@@ -45,6 +45,7 @@
 #include <QColor>
 #include <QHash>
 #include <QImage>
+#include <QMutex>
 #include <QPainter>
 #include <QPixmap>
 #include <QString>
@@ -112,6 +113,8 @@ private:
     };
 
     QHash<PixmapIdentifier, QImage> m_imageCache;
+    // QML requests images from the GUI thread and, for asynchronous images, from the loader thread
+    QMutex m_imageCacheMutex;
     QList<ImageDirNode> m_imageDirNodes;
 
     QHash<QString, QString> m_filenameHash;

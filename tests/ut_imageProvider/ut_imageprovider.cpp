@@ -100,4 +100,23 @@ void Ut_ImageProvider::getHicolorPngIcon()
     QCOMPARE(providerImage.width(), 128);
 }
 
+// The cache must not return an icon in the color of an earlier request
+void Ut_ImageProvider::getImageInTwoColors()
+{
+    QTemporaryDir dataDir;
+    const QString appsDir = dataDir.path() + "/icons/hicolor/64x64/apps";
+    QVERIFY(QDir().mkpath(appsDir));
+    QImage icon(64, 64, QImage::Format_ARGB32);
+    icon.fill(Qt::white);
+    QVERIFY(icon.save(appsDir + "/io.example.ColorApp.png"));
+    qputenv("XDG_DATA_HOME", dataDir.path().toUtf8() + "/home");
+    qputenv("XDG_DATA_DIRS", dataDir.path().toUtf8());
+
+    NemoImageProvider imageProvider;
+    const QSize size(64, 64);
+    QCOMPARE(imageProvider.requestImage("io.example.ColorApp?red", nullptr, size).pixelColor(32, 32), QColor(Qt::red));
+    QCOMPARE(imageProvider.requestImage("io.example.ColorApp?blue", nullptr, size).pixelColor(32, 32), QColor(Qt::blue));
+    QCOMPARE(imageProvider.requestImage("io.example.ColorApp", nullptr, size).pixelColor(32, 32), QColor(Qt::white));
+}
+
 QTEST_MAIN(Ut_ImageProvider)
