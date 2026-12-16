@@ -28,6 +28,7 @@ private slots:
     void initialState();
     void selectDateEmitsReset();
     void marksSelectedDay();
+    void getOutOfRange();
 };
 
 #endif // UT_CALENDARMODEL_H

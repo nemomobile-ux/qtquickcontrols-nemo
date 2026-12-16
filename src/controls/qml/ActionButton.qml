@@ -46,10 +46,10 @@ Item {
         height: width
 
         anchors.centerIn: parent
+    }
 
-        MouseArea{
-            anchors.fill: parent
-            onClicked: actionButton.clicked()
-        }
+    MouseArea{
+        anchors.fill: parent
+        onClicked: actionButton.clicked()
     }
 }

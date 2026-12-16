@@ -55,6 +55,14 @@ Item {
     signal monthChanged()
     signal dateSelect(var date)
 
+    // Keeps the day, or takes the last day of a shorter month
+    function changeMonth(step) {
+        const date = calendarModel.selectedDate
+        const lastDay = new Date(date.getFullYear(), date.getMonth() + step + 1, 0).getDate()
+        const day = Math.min(date.getDate(), lastDay)
+        calendarModel.selectedDate = new Date(date.getFullYear(), date.getMonth() + step, day)
+    }
+
     Item {
         id: header
         width: parent.width
@@ -82,8 +90,7 @@ Item {
             MouseArea{
                 anchors.fill: parent
                 onClicked: {
-                    var d = new Date(calendarModel.selectedDate);
-                    calendarModel.selectedDate = new Date(d.setMonth(d.getMonth()-1))
+                    datePicker.changeMonth(-1)
                 }
             }
         }
@@ -113,8 +120,7 @@ Item {
             MouseArea{
                 anchors.fill: parent
                 onClicked: {
-                    var d = new Date(calendarModel.selectedDate);
-                    calendarModel.selectedDate = new Date(d.setMonth(d.getMonth()+1))
+                    datePicker.changeMonth(1)
                 }
             }
         }

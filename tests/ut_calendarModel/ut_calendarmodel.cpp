@@ -68,4 +68,12 @@ void Ut_CalendarModel::marksSelectedDay()
     QVERIFY(found);
 }
 
+void Ut_CalendarModel::getOutOfRange()
+{
+    CalendarModel model;
+    QVERIFY(model.get(0).isValid());
+    QVERIFY(!model.get(-1).isValid());
+    QVERIFY(!model.get(model.rowCount()).isValid());
+}
+
 QTEST_MAIN(Ut_CalendarModel)

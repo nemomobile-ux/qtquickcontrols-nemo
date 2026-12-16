@@ -43,7 +43,7 @@ Button {
             id: disabledImg
             anchors.fill: parent
             visible: !control.enabled
-            source: "file://../images/disabled-overlay.png"
+            source: "qrc:///images/disabled-overlay.png"
             fillMode: Image.Tile
         }
 
