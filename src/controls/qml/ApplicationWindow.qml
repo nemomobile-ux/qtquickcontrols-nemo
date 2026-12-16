@@ -205,6 +205,39 @@ NemoWindow {
         }
     }
 
+    // Size of the part of the keyboard that covers the bottom edge of the content.
+    // keyboardRect is in window coordinates; the content is rotated by contentRotation inside the window,
+    // so its bottom edge is at the bottom, left, top or right edge of the window.
+    // A keyboard that does not span the whole bottom edge (e.g. at the side of the content) gets no space.
+    function _keyboardSizeAtContentBottom(keyboardRect, contentRotation, windowWidth, windowHeight)
+    {
+        if (keyboardRect.width <= 0 || keyboardRect.height <= 0) {
+            return 0
+        }
+
+        var spansWidth = keyboardRect.x <= 0 && keyboardRect.x + keyboardRect.width >= windowWidth
+        var spansHeight = keyboardRect.y <= 0 && keyboardRect.y + keyboardRect.height >= windowHeight
+        var spansBottomEdge = (contentRotation % 180 === 0) ? spansWidth : spansHeight
+        if (!spansBottomEdge) {
+            return 0
+        }
+
+        var size = 0
+        var maxSize = windowHeight
+        if (contentRotation === 90) {
+            size = keyboardRect.x + keyboardRect.width
+            maxSize = windowWidth
+        } else if (contentRotation === 180) {
+            size = keyboardRect.y + keyboardRect.height
+        } else if (contentRotation === 270) {
+            size = windowWidth - keyboardRect.x
+            maxSize = windowWidth
+        } else {
+            size = windowHeight - keyboardRect.y
+        }
+        return Math.max(0, Math.min(size, maxSize))
+    }
+
     function isOrientationAllowed(orientationToBeChecked)
     {
         var allowedOrientations = Qt.PortraitOrientation | Qt.LandscapeOrientation
@@ -230,8 +263,8 @@ NemoWindow {
             id: clipping
 
             z: 1
-            width: parent.width - (!isUiPortrait ? stackView.panelSize : 0)
-            height: parent.height - (isUiPortrait ? stackView.panelSize : 0)
+            width: parent.width - (contentArea.rotation % 180 !== 0 ? stackView.panelSize : 0)
+            height: parent.height - (contentArea.rotation % 180 === 0 ? stackView.panelSize : 0)
             clip: stackView.panelSize > 0
 
 
@@ -328,13 +361,16 @@ NemoWindow {
 
                     property real panelSize: 0
                     property real previousImSize: 0
-                    property real imSize: !Qt.application.active ? 0 : (isUiPortrait ? (applicationWindow._transpose ? Qt.inputMethod.keyboardRectangle.width
-                                                                                                                     : Qt.inputMethod.keyboardRectangle.height)
-                                                                                     : (applicationWindow._transpose ? Qt.inputMethod.keyboardRectangle.height
-                                                                                                                     : Qt.inputMethod.keyboardRectangle.width))
+                    property real imSize: {
+                        if (!Qt.application.active) {
+                            return 0
+                        }
+                        return applicationWindow._keyboardSizeAtContentBottom(Qt.inputMethod.keyboardRectangle,
+                                                                              contentArea.rotation,
+                                                                              backgroundItem.width,
+                                                                              backgroundItem.height)
+                    }
 
-
-                    //  TODO: fix on landscape and inverted landscape
                     onImSizeChanged: {
                         if (imSize <= 0 && previousImSize > 0) {
                             imShowAnimation.stop()
@@ -462,8 +498,8 @@ NemoWindow {
                             AnchorChanges {
                                 target: clipping
                                 anchors.top: undefined
-                                anchors.left: undefined
-                                anchors.right: parent.right
+                                anchors.left: parent.left
+                                anchors.right: undefined
                                 anchors.bottom: parent.bottom
                             }
                         },
@@ -500,8 +536,8 @@ NemoWindow {
                             AnchorChanges {
                                 target: clipping
                                 anchors.top: undefined
-                                anchors.left: parent.left
-                                anchors.right: undefined
+                                anchors.left: undefined
+                                anchors.right: parent.right
                                 anchors.bottom: parent.bottom
                             }
                         }
