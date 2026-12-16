@@ -30,6 +30,7 @@
 #include <math.h>
 
 static Theme* themeInstance = 0;
+static const qreal MillimetersPerInch = 25.4;
 
 Theme::Theme(QObject* parent)
     : QObject(parent)
@@ -44,7 +45,7 @@ Theme::Theme(QObject* parent)
             physicalDotsPerInchConf->sync();
         }
     }
-    m_mmScaleFactor = physicalDotsPerInchConf->value("1").toReal() / 2.45 / 10;
+    m_mmScaleFactor = physicalDotsPerInchConf->value("1").toReal() / MillimetersPerInch;
     connect(physicalDotsPerInchConf, &MDConfItem::valueChanged, this, &Theme::setThemeValues);
 #else
     m_mmScaleFactor = 1;
@@ -62,9 +63,7 @@ Theme::Theme(QObject* parent)
     connect(m_dpScaleFactorValue, &MDConfItem::valueChanged, this, &Theme::setThemeValues);
 
     if (!m_theme.isEmpty()) {
-        loadTheme(m_theme);
-    } else {
-        loadDefaultValue();
+        setThemeValues();
     }
 }
 
@@ -96,6 +95,10 @@ bool Theme::loadTheme(QString fileName)
         qCDebug(lcNemoControlsCoreLog) << "Theme file " << fileName << " is empty";
         return false;
     }
+    if (!themeFile.open(QIODevice::ReadOnly) || !QJsonDocument::fromJson(themeFile.readAll()).isObject()) {
+        qCWarning(lcNemoControlsCoreLog) << "Theme file " << fileName << " is not valid";
+        return false;
+    }
     if (fileName != m_theme) {
 #ifndef UNIT_TEST
         m_themeValue->set(fileName);
@@ -121,13 +124,20 @@ void Theme::setThemeValues()
     m_dpScaleFactor = m_dpScaleFactorValue->value("1").toFloat();
 
     qreal dpi = MDConfItem("/lipstick/screen/primary/physicalDotsPerInch").value("1").toReal();
-    m_mmScaleFactor = dpi / 2.45 / 10;
+    m_mmScaleFactor = dpi / MillimetersPerInch;
+
+    emit dpScaleFactorChanged();
+    emit mmScaleFactorChanged();
+
+    // Values that the theme does not set
+    loadDefaultValue();
 
     QString themeJsonString;
 
     QFile themeFile(m_theme);
     if (!themeFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
         qCWarning(lcNemoControlsCoreLog) << "Can't open theme file" << m_theme;
+        emit themeUpdated();
         return;
     }
     themeJsonString = themeFile.readAll();
@@ -136,38 +146,38 @@ void Theme::setThemeValues()
     QJsonDocument t = QJsonDocument::fromJson(themeJsonString.toUtf8());
     QJsonObject theme = t.object();
 
-    m_iconSizeLauncher = theme.value("iconSizeLauncher").toDouble();
-    m_itemWidthExtraLarge = floor(theme.value("itemWidthExtraLarge").toDouble());
-    m_itemWidthLarge = floor(theme.value("itemWidthLarge").toDouble());
-    m_itemWidthMedium = floor(theme.value("itemWidthMedium").toDouble());
-    m_itemWidthSmall = floor(theme.value("itemWidthSmall").toDouble());
-    m_itemWidthExtraSmall = floor(theme.value("itemWidthExtraSmall").toDouble());
-    m_itemHeightHuge = floor(theme.value("itemHeightHuge").toDouble());
-    m_itemHeightExtraLarge = floor(theme.value("itemHeightExtraLarge").toDouble());
-    m_itemHeightLarge = floor(theme.value("itemHeightLarge").toDouble());
-    m_itemHeightMedium = floor(theme.value("itemHeightMedium").toDouble());
-    m_itemHeightSmall = floor(theme.value("itemHeightSmall").toDouble());
-    m_itemHeightExtraSmall = floor(theme.value("itemHeightExtraSmall").toDouble());
-    m_itemSpacingHuge = floor(theme.value("itemSpacingHuge").toDouble());
-    m_itemSpacingLarge = floor(theme.value("itemSpacingLarge").toDouble());
-    m_itemSpacingMedium = floor(theme.value("itemSpacingMedium").toDouble());
-    m_itemSpacingSmall = floor(theme.value("itemSpacingSmall").toDouble());
-    m_itemSpacingExtraSmall = floor(theme.value("itemSpacingExtraSmall").toDouble());
-    m_fontSizeExtraLarge = floor(theme.value("fontSizeExtraLarge").toInt());
-    m_fontSizeLarge = floor(theme.value("fontSizeLarge").toInt());
-    m_fontSizeMedium = floor(theme.value("fontSizeMedium").toInt());
-    m_fontSizeSmall = floor(theme.value("fontSizeSmall").toInt());
-    m_fontSizeTiny = floor(theme.value("fontSizeTiny").toInt());
-    m_fontWeightLarge = theme.value("fontWeightLarge").toInt();
-    m_fontWeightMedium = theme.value("fontWeightMedium").toInt();
-    m_fontFamily = theme.value("fontFamily").toString();
-    m_fontStyleName = theme.value("fontStyleName").toString();
-    m_accentColor = theme.value("accentColor").toString();
-    m_fillColor = theme.value("fillColor").toString();
-    m_fillDarkColor = theme.value("fillDarkColor").toString();
-    m_textColor = theme.value("textColor").toString();
-    m_backgroundColor = theme.value("backgroundColor").toString();
-    m_backgroundAccentColor = theme.value("backgroundAccentColor").toString();
+    m_iconSizeLauncher = theme.value("iconSizeLauncher").toDouble(m_iconSizeLauncher);
+    m_itemWidthExtraLarge = floor(theme.value("itemWidthExtraLarge").toDouble(m_itemWidthExtraLarge));
+    m_itemWidthLarge = floor(theme.value("itemWidthLarge").toDouble(m_itemWidthLarge));
+    m_itemWidthMedium = floor(theme.value("itemWidthMedium").toDouble(m_itemWidthMedium));
+    m_itemWidthSmall = floor(theme.value("itemWidthSmall").toDouble(m_itemWidthSmall));
+    m_itemWidthExtraSmall = floor(theme.value("itemWidthExtraSmall").toDouble(m_itemWidthExtraSmall));
+    m_itemHeightHuge = floor(theme.value("itemHeightHuge").toDouble(m_itemHeightHuge));
+    m_itemHeightExtraLarge = floor(theme.value("itemHeightExtraLarge").toDouble(m_itemHeightExtraLarge));
+    m_itemHeightLarge = floor(theme.value("itemHeightLarge").toDouble(m_itemHeightLarge));
+    m_itemHeightMedium = floor(theme.value("itemHeightMedium").toDouble(m_itemHeightMedium));
+    m_itemHeightSmall = floor(theme.value("itemHeightSmall").toDouble(m_itemHeightSmall));
+    m_itemHeightExtraSmall = floor(theme.value("itemHeightExtraSmall").toDouble(m_itemHeightExtraSmall));
+    m_itemSpacingHuge = floor(theme.value("itemSpacingHuge").toDouble(m_itemSpacingHuge));
+    m_itemSpacingLarge = floor(theme.value("itemSpacingLarge").toDouble(m_itemSpacingLarge));
+    m_itemSpacingMedium = floor(theme.value("itemSpacingMedium").toDouble(m_itemSpacingMedium));
+    m_itemSpacingSmall = floor(theme.value("itemSpacingSmall").toDouble(m_itemSpacingSmall));
+    m_itemSpacingExtraSmall = floor(theme.value("itemSpacingExtraSmall").toDouble(m_itemSpacingExtraSmall));
+    m_fontSizeExtraLarge = floor(theme.value("fontSizeExtraLarge").toInt(m_fontSizeExtraLarge));
+    m_fontSizeLarge = floor(theme.value("fontSizeLarge").toInt(m_fontSizeLarge));
+    m_fontSizeMedium = floor(theme.value("fontSizeMedium").toInt(m_fontSizeMedium));
+    m_fontSizeSmall = floor(theme.value("fontSizeSmall").toInt(m_fontSizeSmall));
+    m_fontSizeTiny = floor(theme.value("fontSizeTiny").toInt(m_fontSizeTiny));
+    m_fontWeightLarge = theme.value("fontWeightLarge").toInt(m_fontWeightLarge);
+    m_fontWeightMedium = theme.value("fontWeightMedium").toInt(m_fontWeightMedium);
+    m_fontFamily = theme.value("fontFamily").toString(m_fontFamily);
+    m_fontStyleName = theme.value("fontStyleName").toString(m_fontStyleName);
+    m_accentColor = theme.value("accentColor").toString(m_accentColor);
+    m_fillColor = theme.value("fillColor").toString(m_fillColor);
+    m_fillDarkColor = theme.value("fillDarkColor").toString(m_fillDarkColor);
+    m_textColor = theme.value("textColor").toString(m_textColor);
+    m_backgroundColor = theme.value("backgroundColor").toString(m_backgroundColor);
+    m_backgroundAccentColor = theme.value("backgroundAccentColor").toString(m_backgroundAccentColor);
 
     if (theme.value("itemWidthExtraLarge").toString().toFloat() != 0 && floor(theme.value("itemWidthExtraLarge").toString().toFloat()) != m_itemWidthExtraLarge) {
         m_itemWidthExtraLarge = floor(theme.value("itemWidthExtraLarge").toString().toFloat() * m_dpScaleFactor);
@@ -286,6 +296,8 @@ void Theme::themeValueChanged()
 void Theme::loadDefaultValue()
 {
     // Load defaults
+    m_iconSizeLauncher = 86;
+
     m_itemWidthExtraLarge = 450;
     m_itemWidthLarge = 320;
     m_itemWidthMedium = 240;
