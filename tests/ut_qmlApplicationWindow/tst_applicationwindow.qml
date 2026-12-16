@@ -108,4 +108,48 @@ TestCase {
         compare(pageBottomEdge(), data.edge)
         window.destroy()
     }
+
+    Component {
+        id: textFieldWindowComponent
+        ApplicationWindow {
+            property alias textField: field
+            width: 400
+            height: 800
+            visible: true
+            initialPage: Page {
+                TextField {
+                    id: field
+                    width: parent.width
+                    text: "text"
+                }
+            }
+        }
+    }
+
+    SignalSpy {
+        id: goBackSpy
+        signalName: "goBack"
+    }
+
+    function test_leftKey_data() {
+        return [
+            { tag: "in a text field", focus: true, goBackCount: 0 },
+            { tag: "without a text field", focus: false, goBackCount: 1 }
+        ]
+    }
+
+    function test_leftKey(data) {
+        var window = createTemporaryObject(textFieldWindowComponent, testCase)
+        verify(!!window, "Object exists")
+        waitForRendering(window.contentItem)
+        if (data.focus) {
+            window.textField.forceActiveFocus()
+        }
+        tryCompare(window.textField, "activeFocus", data.focus)
+        goBackSpy.target = window
+        goBackSpy.clear()
+        keyClick(Qt.Key_Left)
+        compare(goBackSpy.count, data.goBackCount)
+        goBackSpy.target = null
+    }
 }
