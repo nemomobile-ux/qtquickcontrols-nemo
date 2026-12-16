@@ -41,3 +41,8 @@ add_subdirectory(ut_qmlTimePicker)
 add_subdirectory(ut_qmlToolButton)
 add_subdirectory(ut_singletonOwnership)
 add_subdirectory(ut_themeProvider)
+
+find_package(Qt6 OPTIONAL_COMPONENTS QuickTest)
+if(Qt6QuickTest_FOUND)
+    add_subdirectory(ut_qmlOrientation)
+endif()

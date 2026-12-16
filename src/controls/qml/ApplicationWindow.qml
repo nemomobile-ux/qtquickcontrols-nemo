@@ -34,7 +34,21 @@ NemoWindow {
 
     property alias pageStack: stackView
     property alias initialPage: stackView.initialItem
-    property bool isUiPortrait: applicationWindow.width < applicationWindow.height
+    // The window keeps the shape of the screen, the content is rotated inside it
+    property bool isUiPortrait: contentArea.rotation % 180 === 0 ? applicationWindow.width < applicationWindow.height
+                                                                 : applicationWindow.width > applicationWindow.height
+
+    /*! \internal */
+    // Orientation the content follows. On a landscape screen (desktop, virtual machine) the content is not rotated.
+    property int _screenOrientation: Screen.primaryOrientation === Qt.PortraitOrientation ? Screen.orientation
+                                                                                          : Qt.PortraitOrientation
+    on_ScreenOrientationChanged: updateOrientation()
+
+    // The content is rotated against the orientation that Qt's Wayland client reports (270 degrees for landscape). Report
+    // the orientation it is drawn in: Maliit rotates the keyboard by the angle between it and the primary orientation.
+    contentOrientation: contentArea.rotation === 90 ? Qt.LandscapeOrientation
+                                                    : contentArea.rotation === 270 ? Qt.InvertedLandscapeOrientation
+                                                                                   : contentArea.uiOrientation
 
     property Item _rootItem: null
     property alias mainMenu: mainMenuArea.sourceComponent
@@ -164,6 +178,18 @@ NemoWindow {
         }
     }
 
+    function updateOrientation()
+    {
+        if (!stackView.stackInitialized) {
+            return
+        }
+        if (isOrientationAllowed(_screenOrientation)) {
+            contentArea.filteredOrientation = _screenOrientation
+        } else if (!isOrientationAllowed(contentArea.filteredOrientation)) {
+            fallbackToAnAllowedOrientation()
+        }
+    }
+
     function fallbackToAnAllowedOrientation()
     {
         var orientations = [Qt.PortraitOrientation, Qt.LandscapeOrientation,
@@ -181,7 +207,8 @@ NemoWindow {
 
     function isOrientationAllowed(orientationToBeChecked)
     {
-        var allowedOrientations = applicationWindow.allowedOrientations
+        var allowedOrientations = Qt.PortraitOrientation | Qt.LandscapeOrientation
+                | Qt.InvertedPortraitOrientation | Qt.InvertedLandscapeOrientation
 
         //use Page's allowed orientations if available
         if (stackView._isCurrentItemNemoPage() && stackView.currentItem.allowedOrientations) {
@@ -337,13 +364,7 @@ NemoWindow {
                                                    if (!applicationWindow._rootItem) {
                                                        applicationWindow._rootItem = stackView.currentItem
                                                    }
-                                                   //set Screen.orientation as default, if allowed
-                                                   if (applicationWindow.isOrientationAllowed(applicationWindow.orientation)) {
-                                                       contentArea.filteredOrientation = applicationWindow.orientation
-                                                   } else {
-                                                       //let the window handle it, it will fall back to an allowed orientation
-                                                       applicationWindow.fallbackToAnAllowedOrientation()
-                                                   }
+                                                   applicationWindow.updateOrientation()
                                                }
 
                     //this has to be a function, property won't work inside onCurrentItemChanged, as the property binding hasn't been updated yet there
@@ -355,9 +376,7 @@ NemoWindow {
 
                     //update orientation constraints when a Page is pushed/popped
                     onCurrentItemChanged: {
-                        if (_isCurrentItemNemoPage()) {
-                            applicationWindow.fallbackToAnAllowedOrientation()
-                        }
+                        applicationWindow.updateOrientation()
                     }
 
                     //This properties are accessible for free by the Page via Stack.view.<property>
@@ -367,7 +386,7 @@ NemoWindow {
                     Connections {
                         id: pageConn
                         target: stackView._isCurrentItemNemoPage() ? stackView.currentItem : null
-                        function onAllowedOrientationsChanged() { applicationWindow.fallbackToAnAllowedOrientation() }
+                        function onAllowedOrientationsChanged() { applicationWindow.updateOrientation() }
                     }
 
                     SequentialAnimation {
