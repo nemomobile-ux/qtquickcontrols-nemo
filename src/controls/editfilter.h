@@ -23,6 +23,7 @@
 
 #include <QEvent>
 #include <QObject>
+#include <QPointF>
 
 class EditFilter : public QObject {
     Q_OBJECT
@@ -35,5 +36,10 @@ signals:
 
 protected:
     bool eventFilter(QObject* obj, QEvent* event);
+
+private:
+    void releaseFocusAfterTap(const QPointF& position);
+
+    QPointF m_pressPosition;
 };
 #endif // EDITFILTER_H
