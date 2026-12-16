@@ -46,5 +46,6 @@ add_subdirectory(ut_themeProvider)
 
 find_package(Qt6 OPTIONAL_COMPONENTS QuickTest)
 if(Qt6QuickTest_FOUND)
+    add_subdirectory(ut_qmlControls)
     add_subdirectory(ut_qmlOrientation)
 endif()

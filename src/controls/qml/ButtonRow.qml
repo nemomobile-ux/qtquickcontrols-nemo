@@ -52,10 +52,22 @@ Rectangle {
         return childWidth
     }
 
+    // Selects the button at the position x, if there is one
+    function selectAt(x) {
+        const button = rowElement.childAt(x, rowElement.height / 2)
+        if (button) {
+            button.changeIndex()
+        }
+        if (currentIndex > -1) {
+            selecter.x = rowElement.children[currentIndex].x
+            selecter.width = rowElement.children[currentIndex].width
+        }
+    }
+
     Image {
         anchors.fill: parent
         visible: !main.enabled
-        source: "file://../images/disabled-overlay.png"
+        source: "qrc:///images/disabled-overlay.png"
         fillMode: Image.Tile
     }
     Rectangle{
@@ -89,19 +101,15 @@ Rectangle {
         onReleased: {
             if(inBoundsX > -1) {
                 if(mouseX < drag.minimumX)
-                    rowElement.childAt(inBoundsX,y).changeIndex()
+                    main.selectAt(inBoundsX)
                 else if (mouseX > drag.maximumX+selecter.width)
-                    rowElement.childAt(inBoundsX+selecter.width, y).changeIndex()
-                else rowElement.childAt(mouseX,y).changeIndex()
-                selecter.x = rowElement.children[main.currentIndex].x
-                selecter.width = main.currentIndex > -1 ? rowElement.children[main.currentIndex].width : 0
+                    main.selectAt(inBoundsX+selecter.width)
+                else main.selectAt(mouseX)
             }
         }
         onClicked: {
             inBoundsX = -1
-            rowElement.childAt(mouseX,y).changeIndex()
-            selecter.x = rowElement.children[main.currentIndex].x
-            selecter.width= main.currentIndex > -1 ? rowElement.children[main.currentIndex].width : 0
+            main.selectAt(mouseX)
         }
         onPositionChanged: if(mouseX>=drag.minimumX && mouseX <= drag.maximumX) inBoundsX = mouseX
     }
