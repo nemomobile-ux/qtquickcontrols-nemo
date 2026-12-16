@@ -27,6 +27,7 @@
 class NemoFocusSingleton : public QObject {
     Q_OBJECT
     Q_DISABLE_COPY(NemoFocusSingleton)
+    Q_PROPERTY(QObject* edit READ edit NOTIFY editChanged)
 
 public:
     NemoFocusSingleton(QObject* parent = nullptr);
@@ -34,6 +35,9 @@ public:
     QObject* edit() const;
 
     static std::shared_ptr<NemoFocusSingleton> instance();
+
+signals:
+    void editChanged();
 
 private:
     QPointer<QObject> m_edit;

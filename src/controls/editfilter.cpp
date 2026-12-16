@@ -23,6 +23,10 @@
 #include <QGuiApplication>
 #include <QInputMethod>
 #include <QKeyEvent>
+#include <QPointer>
+#include <QPointerEvent>
+#include <QQuickItem>
+#include <QStyleHints>
 #include <QVariant>
 
 EditFilter::EditFilter(QObject* parent)
@@ -60,11 +64,33 @@ bool EditFilter::eventFilter(QObject* obj, QEvent* event)
     }
 
     if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::TouchBegin) {
-        std::shared_ptr<NemoFocusSingleton> nemoFocus = NemoFocusSingleton::instance();
-        if (nemoFocus->edit() != NULL) {
-            nemoFocus->edit()->setProperty("focus", QVariant(false));
-            return false;
+        m_pressPosition = static_cast<QPointerEvent*>(event)->points().first().position();
+    }
+
+    if (event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::TouchEnd) {
+        const QPointF position = static_cast<QPointerEvent*>(event)->points().first().position();
+        const qreal distance = (position - m_pressPosition).manhattanLength();
+        if (distance < QGuiApplication::styleHints()->startDragDistance()) {
+            releaseFocusAfterTap(position);
         }
     }
     return QObject::eventFilter(obj, event);
+}
+
+// A tap outside the focused text field closes the keyboard. Scrolling and taps into a text field keep it open.
+void EditFilter::releaseFocusAfterTap(const QPointF& position)
+{
+    QPointer<QQuickItem> edit = qobject_cast<QQuickItem*>(NemoFocusSingleton::instance()->edit());
+    if (!edit || edit->contains(edit->mapFromScene(position))) {
+        return;
+    }
+
+    // Queued: the tapped item gets the event first, so another text field can take the focus without closing the keyboard
+    QMetaObject::invokeMethod(
+        this, [edit]() {
+            if (edit && NemoFocusSingleton::instance()->edit() == edit) {
+                edit->setFocus(false);
+            }
+        },
+        Qt::QueuedConnection);
 }
