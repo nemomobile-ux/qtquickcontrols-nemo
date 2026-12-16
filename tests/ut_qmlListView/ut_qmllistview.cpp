@@ -21,10 +21,28 @@
 #include <QtTest/QtTest>
 #include <qmltest.h>
 
+#include <QQuickItem>
+
 void Ut_QmlListView::checkWarning()
 {
     QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListView/test.qml");
     QCOMPARE(test->warnings(), 0);
+}
+
+void Ut_QmlListView::highlightStartsWithKeyboard()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListView/keyboard.qml");
+    QQuickItem* list = test->rootObject();
+    QVERIFY(list);
+    QTRY_COMPARE(list->property("count").toInt(), 3);
+    QCOMPARE(list->property("currentIndex").toInt(), -1);
+
+    QVERIFY(QTest::qWaitForWindowActive(test));
+    QTest::keyClick(test, Qt::Key_Down);
+    QCOMPARE(list->property("currentIndex").toInt(), 0);
+    QTest::keyClick(test, Qt::Key_Down);
+    QCOMPARE(list->property("currentIndex").toInt(), 1);
+    delete test;
 }
 
 QTEST_MAIN(Ut_QmlListView)
