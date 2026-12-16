@@ -273,6 +273,9 @@ NemoWindow {
             z: 1
             width: parent.width - (contentArea.rotation % 180 !== 0 ? stackView.panelSize : 0)
             height: parent.height - (contentArea.rotation % 180 === 0 ? stackView.panelSize : 0)
+            // The keyboard takes space at the bottom edge of the content, the content stays at the opposite edge
+            x: contentArea.rotation === 90 || contentArea.rotation === 180 ? parent.width - width : 0
+            y: contentArea.rotation === 0 ? 0 : parent.height - height
             clip: stackView.panelSize > 0
 
 
@@ -291,15 +294,61 @@ NemoWindow {
                 property int _horizontalDimension: parent ? parent.width : 0
                 property int _verticalDimension: parent ? parent.height : 0
 
-                property alias defaultOrientationTransition: orientationState.defaultTransition
-
-                // This is used for states switching
+                // The orientation to show, uiOrientation follows it while the content is faded out
                 property int filteredOrientation
 
                 //this is the reliable value which changes during the orientation transition
                 property int uiOrientation
 
+                readonly property bool _turned: uiOrientation === Qt.LandscapeOrientation
+                                                || uiOrientation === Qt.InvertedLandscapeOrientation
                 property bool orientationTransitionRunning: false
+
+                width: _turned ? _verticalDimension : _horizontalDimension
+                height: _turned ? _horizontalDimension : _verticalDimension
+                rotation: uiOrientation === Qt.LandscapeOrientation ? 270
+                        : uiOrientation === Qt.InvertedPortraitOrientation ? 180
+                        : uiOrientation === Qt.InvertedLandscapeOrientation ? 90 : 0
+
+                onFilteredOrientationChanged: {
+                    if (uiOrientation === 0) {
+                        // The first page appears in the right orientation at once
+                        uiOrientation = filteredOrientation
+                    } else {
+                        orientationAnimation.restart()
+                    }
+                }
+
+                // Not a Transition of states: it applies the new state, reverts it and applies it again, and the
+                // application would lay out its pages three times
+                SequentialAnimation {
+                    id: orientationAnimation
+                    PropertyAction {
+                        target: contentArea
+                        property: "orientationTransitionRunning"
+                        value: true
+                    }
+                    NumberAnimation {
+                        target: contentArea
+                        property: "opacity"
+                        to: 0
+                        duration: 150
+                    }
+                    ScriptAction {
+                        script: contentArea.uiOrientation = contentArea.filteredOrientation
+                    }
+                    NumberAnimation {
+                        target: contentArea
+                        property: "opacity"
+                        to: 1
+                        duration: 150
+                    }
+                    PropertyAction {
+                        target: contentArea
+                        property: "orientationTransitionRunning"
+                        value: false
+                    }
+                }
 
                 Loader{
                     id: mainMenuArea
@@ -462,137 +511,6 @@ NemoWindow {
                     id: toolBar
                     stackView: applicationWindow.pageStack
                     appWindow: applicationWindow
-                }
-
-                Item {
-                    id: orientationState
-
-                    state: 'Unanimated'
-
-                    states: [
-                        State {
-                            name: 'Unanimated'
-                            when: !stackView || !stackView.stackInitialized
-                        },
-                        State {
-                            name: 'Portrait'
-                            when: contentArea.filteredOrientation === Qt.PortraitOrientation && stackView.stackInitialized
-                            PropertyChanges {
-                                target: contentArea
-                                restoreEntryValues: false
-                                width: _horizontalDimension
-                                height: _verticalDimension
-                                rotation: 0
-                                uiOrientation: Qt.PortraitOrientation
-                            }
-                            AnchorChanges {
-                                target: clipping
-                                anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.right: undefined
-                                anchors.bottom: undefined
-                            }
-                        },
-                        State {
-                            name: 'Landscape'
-                            when: contentArea.filteredOrientation === Qt.LandscapeOrientation && stackView.stackInitialized
-                            PropertyChanges {
-                                target: contentArea
-                                restoreEntryValues: false
-                                width: _verticalDimension
-                                height: _horizontalDimension
-                                rotation: 270
-                                uiOrientation: Qt.LandscapeOrientation
-                            }
-                            AnchorChanges {
-                                target: clipping
-                                anchors.top: undefined
-                                anchors.left: parent.left
-                                anchors.right: undefined
-                                anchors.bottom: parent.bottom
-                            }
-                        },
-                        State {
-                            name: 'PortraitInverted'
-                            when: contentArea.filteredOrientation === Qt.InvertedPortraitOrientation && stackView.stackInitialized
-                            PropertyChanges {
-                                target: contentArea
-                                restoreEntryValues: false
-                                width: _horizontalDimension
-                                height: _verticalDimension
-                                rotation: 180
-                                uiOrientation: Qt.InvertedPortraitOrientation
-                            }
-                            AnchorChanges {
-                                target: clipping
-                                anchors.top: undefined
-                                anchors.left: undefined
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                            }
-                        },
-                        State {
-                            name: 'LandscapeInverted'
-                            when: contentArea.filteredOrientation === Qt.InvertedLandscapeOrientation && stackView.stackInitialized
-                            PropertyChanges {
-                                target: contentArea
-                                restoreEntryValues: false
-                                width: _verticalDimension
-                                height: _horizontalDimension
-                                rotation: 90
-                                uiOrientation: Qt.InvertedLandscapeOrientation
-                            }
-                            AnchorChanges {
-                                target: clipping
-                                anchors.top: undefined
-                                anchors.left: undefined
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                            }
-                        }
-                    ]
-
-                    property Transition defaultTransition: Transition {
-                        to: 'Portrait,Landscape,PortraitInverted,LandscapeInverted'
-                        from: 'Portrait,Landscape,PortraitInverted,LandscapeInverted'
-                        SequentialAnimation {
-                            PropertyAction {
-                                target: contentArea
-                                property: 'orientationTransitionRunning'
-                                value: true
-                            }
-                            NumberAnimation {
-                                target: contentArea
-                                property: 'opacity'
-                                to: 0
-                                duration: 150
-                            }
-                            PropertyAction {
-                                target: contentArea
-                                properties: 'width,height,rotation,uiOrientation'
-                            }
-                            AnchorAnimation {
-                                duration: 0
-                            }
-                            NumberAnimation {
-                                target: contentArea
-                                property: 'opacity'
-                                to: 1
-                                duration: 150
-                            }
-                            PropertyAction {
-                                target: contentArea
-                                property: 'orientationTransitionRunning'
-                                value: false
-                            }
-                        }
-                    }
-
-                    Component.onCompleted: {
-                        if (transitions.length === 0) {
-                            transitions = [ defaultTransition ]
-                        }
-                    }
                 }
             }
         }
