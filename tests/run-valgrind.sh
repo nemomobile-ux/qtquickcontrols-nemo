@@ -4,6 +4,9 @@
 BUILD_DIR=$1
 SUPP=$(dirname "$(realpath "$0")")/valgrind.supp
 FAILED=0
+# The Qt Quick Test cases load the modules of this build (ctest passes them -import)
+QML_IMPORT_PATH=$(realpath "$BUILD_DIR")
+export QML_IMPORT_PATH
 for test in "$BUILD_DIR"/tests/ut_*/ut_*; do
     [ -x "$test" ] && [ -f "$test" ] || continue
     name=$(basename "$test")
