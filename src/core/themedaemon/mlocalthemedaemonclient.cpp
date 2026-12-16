@@ -140,13 +140,17 @@ QImage MLocalThemeDaemonClient::requestImage(const QString& id, const QSize& req
     }
 
     const QString imageId = parts.value(0);
-    const PixmapIdentifier cacheId(imageId, size);
-    QImage image = m_imageCache.value(cacheId);
-    if (!image.isNull()) {
-        return image;
+    // The whole id: the cached image already has the color
+    const PixmapIdentifier cacheId(id, size);
+    {
+        QMutexLocker locker(&m_imageCacheMutex);
+        const QImage cachedImage = m_imageCache.value(cacheId);
+        if (!cachedImage.isNull()) {
+            return cachedImage;
+        }
     }
 
-    image = readImage(imageId);
+    QImage image = readImage(imageId);
     if (image.isNull()) {
         image = QImage(QString::fromUtf8(QT_INSTALL_QML) + QStringLiteral("/Nemo/Controls/images/no-icon.png"));
     }
@@ -173,6 +177,7 @@ QImage MLocalThemeDaemonClient::requestImage(const QString& id, const QSize& req
         image = image.scaled(requestedSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
 
+    QMutexLocker locker(&m_imageCacheMutex);
     m_imageCache.insert(cacheId, image);
     return image;
 }
