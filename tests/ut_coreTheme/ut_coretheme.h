@@ -30,6 +30,9 @@ private slots:
     void checkThemeValues();
     void exampleThemeHasAllKeys();
     void themeChangeNotifies();
+    void defaultsForMissingKeys();
+    void loadInvalidTheme();
+    void configuredThemeAtStartup();
 };
 
 #endif // UT_CORETHEME_H

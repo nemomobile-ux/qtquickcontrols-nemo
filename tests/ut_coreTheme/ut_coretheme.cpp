@@ -21,8 +21,18 @@
 #include <QtTest/QtTest>
 #include <theme.h>
 
+#include <MDConfItem>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryDir>
+
+// The theme path that dconf returns; this definition replaces the one of libmlite
+static QString configuredTheme;
+
+QVariant MDConfItem::value() const
+{
+    return key() == "/nemo/apps/libglacier/themePath" ? QVariant(configuredTheme) : QVariant();
+}
 
 void Ut_CoreTheme::loadTheme()
 {
@@ -79,7 +89,7 @@ void Ut_CoreTheme::checkThemeValues()
     QCOMPARE("#444444", theme->backgroundColor());
     QCOMPARE("#555555", theme->backgroundAccentColor());
     QCOMPARE(1, theme->dpScaleFactor());
-    QEXPECT_FAIL("", "Without physicalDotsPerInch in dconf the factor is 1 / 24.5, not 1", Continue);
+    QEXPECT_FAIL("", "Without physicalDotsPerInch in dconf the factor is 1 / 25.4, not 1", Continue);
     QCOMPARE(1, theme->mmScaleFactor());
     delete (theme);
 }
@@ -120,6 +130,49 @@ void Ut_CoreTheme::themeChangeNotifies()
     QCOMPARE(spy.count(), 2);
     QCOMPARE(theme->accentColor(), QString("#0091e5"));
     delete (theme);
+}
+
+// A theme that sets only one color keeps the default sizes and the other default colors.
+void Ut_CoreTheme::defaultsForMissingKeys()
+{
+    QTemporaryDir dir;
+    QFile file(dir.filePath("color.json"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("{\"accentColor\": \"#e66e2a\"}");
+    file.close();
+
+    Theme theme;
+    QSignalSpy dpSpy(&theme, &Theme::dpScaleFactorChanged);
+    QCOMPARE(theme.loadTheme(file.fileName()), true);
+    QCOMPARE(theme.accentColor(), QString("#e66e2a"));
+    QCOMPARE(theme.textColor(), QString("#ffffff"));
+    QCOMPARE(theme.itemHeightLarge(), 63);
+    QCOMPARE(theme.fontSizeMedium(), 20);
+    QCOMPARE(theme.iconSizeLauncher(), 86);
+    QCOMPARE(dpSpy.count(), 1);
+}
+
+void Ut_CoreTheme::loadInvalidTheme()
+{
+    QTemporaryDir dir;
+    QFile file(dir.filePath("broken.json"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("{\"accentColor\": ");
+    file.close();
+
+    Theme theme;
+    const QString path = theme.themePath();
+    QCOMPARE(theme.loadTheme(file.fileName()), false);
+    QCOMPARE(theme.themePath(), path);
+    QCOMPARE(theme.accentColor(), QString("#0091e5"));
+}
+
+void Ut_CoreTheme::configuredThemeAtStartup()
+{
+    configuredTheme = QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json";
+    Theme theme;
+    configuredTheme.clear();
+    QCOMPARE(theme.accentColor(), QString("#e66e2a"));
 }
 
 QTEST_MAIN(Ut_CoreTheme)
