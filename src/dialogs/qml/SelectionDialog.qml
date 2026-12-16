@@ -42,6 +42,11 @@ Item {
         shell.visible = false
     }
 
+    // Keeps taps away from the page below
+    MouseArea {
+        anchors.fill: parent
+    }
+
     Rectangle {
         id: shadow
         width: parent.width
@@ -85,6 +90,7 @@ Item {
     ListView{
         id: selectionListView
         width: parent.width
+        clip: true
         delegate: shell.delegate
 
         anchors.top: subLabel.bottom
@@ -110,6 +116,7 @@ Item {
     }
     Button {
         id: accept
+        enabled: shell.selectedIndex >= 0
         width: parent.width / 2
         height: Theme.itemHeightLarge
         primary: true

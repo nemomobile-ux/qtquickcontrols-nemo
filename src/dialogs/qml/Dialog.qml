@@ -28,6 +28,11 @@ Item {
 
     visible: false
 
+    // Keeps taps away from the page below
+    MouseArea {
+        anchors.fill: parent
+    }
+
     Rectangle {
         id: shadow
         width: parent.width
