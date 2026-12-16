@@ -41,6 +41,11 @@ Item {
         shell.visible = false
     }
 
+    // Keeps taps away from the page below
+    MouseArea {
+        anchors.fill: parent
+    }
+
     Rectangle {
         id: shadow
         width: parent.width
@@ -58,17 +63,17 @@ Item {
         Item {
             width: parent.width
             height: Theme.itemSpacingHuge
-            visible: icon.visible
+            visible: shell.icon !== "" && !shell.inline
 
             Image {
                 id: icon
+                objectName: "dialogIcon"
                 source: shell.icon + ( shell.iconColorized ? "?" + Theme.textColor : "" )
                 width: Theme.itemHeightMedium
                 height: width
                 anchors{
                     horizontalCenter: parent.horizontalCenter
                 }
-                visible: shell.icon != "" && !inline
                 fillMode: Image.PreserveAspectCrop
             }
         }
