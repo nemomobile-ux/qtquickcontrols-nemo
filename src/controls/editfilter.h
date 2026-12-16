@@ -32,7 +32,6 @@ public:
 
 signals:
     void touchEvent(QEvent* event);
-    void backEvent();
 
 protected:
     bool eventFilter(QObject* obj, QEvent* event);
