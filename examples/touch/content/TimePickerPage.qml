@@ -56,6 +56,7 @@ Page {
 
         TimePicker{
             width: parent.width-Theme.itemSpacingLarge*2
+            height: Math.min(width, root.height - Theme.itemSpacingLarge*2)
             readOnly: false
         }
     }
