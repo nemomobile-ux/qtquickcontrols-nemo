@@ -171,6 +171,92 @@ TestCase {
         window.destroy()
     }
 
+    Component {
+        id: colorWindowComponent
+        ApplicationWindow {
+            id: colorWindow
+            property Item menu
+            mainMenu: Rectangle {
+                color: "#ff0000"
+                Component.onCompleted: colorWindow.menu = this
+            }
+            initialPage: Page {
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#00ff00"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: bluePageComponent
+        Page {
+            Rectangle {
+                anchors.fill: parent
+                color: "#0000ff"
+            }
+        }
+    }
+
+    // True when the left part of the window shows the main menu and the right part the pushed page.
+    function menuIsBesidePage(window) {
+        var image = grabImage(window.contentItem)
+        var y = window.height * 3 / 4
+        var right = window.width - 2
+        return image.red(1, y) > 200 && image.blue(1, y) < 50 && image.blue(right, y) > 200 && image.red(right, y) < 50
+    }
+
+    // In portrait the menu and the pushed page slide together; the root page below the menu is never seen.
+    function test_mainMenuSlidesWithPage() {
+        var window = createWindow(colorWindowComponent, 400, 800)
+        window.pageStack.push(bluePageComponent)
+        tryVerify(function() { return menuIsBesidePage(window) }, 1000, "The menu slides out")
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.menu.visible, false)
+        window.pageStack.pop()
+        tryVerify(function() { return menuIsBesidePage(window) }, 1000, "The menu slides in")
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.menu.visible, true)
+        compare(window.menu.width, 400)
+        window.destroy()
+    }
+
+    function test_mainMenuGetsFocusBack() {
+        var window = createWindow(colorWindowComponent, 400, 800)
+        window.requestActivate()
+        tryCompare(window, "active", true)
+        tryCompare(window.menu, "activeFocus", true)
+        window.pageStack.push(bluePageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        window.pageStack.currentItem.forceActiveFocus()
+        compare(window.menu.activeFocus, false)
+        window.pageStack.pop()
+        tryCompare(window.menu, "activeFocus", true)
+        window.destroy()
+    }
+
+    // In landscape the menu is a panel beside the stack and stays there when a page is pushed. Back in portrait it
+    // belongs to the root page again.
+    function test_mainMenuFollowsShape() {
+        var window = createWindow(colorWindowComponent, 1000, 500)
+        window.pageStack.push(bluePageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.menu.visible, true)
+        compare(window.menu.width, window.mainMenuWidth)
+        compare(window.pageStack.mapToItem(null, 0, 0).x, window.header.width + window.mainMenuWidth)
+        window.width = 400
+        window.height = 800
+        tryCompare(window, "isUiPortrait", true)
+        tryCompare(window.menu, "visible", false)
+        tryCompare(window.pageStack, "width", 400)
+        window.pageStack.pop()
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.menu.visible, true)
+        compare(window.menu.width, 400)
+        window.destroy()
+    }
+
     // The space for the keyboard is taken from the bottom edge of the content, whatever the window shape.
     // edge is the window coordinate of the page's bottom edge: y when the content is upright, x when it is rotated.
     function test_spaceAtContentBottom_data() {
