@@ -52,7 +52,8 @@ NemoWindow {
 
     property Item _rootItem: null
     property alias mainMenu: mainMenuArea.sourceComponent
-    property int mainMenuWidth: Theme.itemWidthExtraLarge
+    // At a large scale the menu leaves more than half of the window to the page
+    property int mainMenuWidth: Math.min(Theme.itemWidthExtraLarge, Math.max(width, height) * 0.4)
 
     color: Theme.backgroundColor
 

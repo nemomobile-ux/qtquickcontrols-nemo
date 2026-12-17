@@ -142,6 +142,15 @@ TestCase {
         window.destroy()
     }
 
+    // Beside the menu there is enough space for the page, also in a small window or at a large scale
+    function test_mainMenuLeavesSpace() {
+        var window = createWindow(menuWindowComponent, 600, 400)
+        compare(window.isUiPortrait, false)
+        compare(Math.round(window.menu.width), 240)
+        verify(window.pageStack.width > window.menu.width)
+        window.destroy()
+    }
+
     // The keyboard grows, for example for word suggestions, while the space for it is still animated.
     function test_keyboardGrowsDuringAnimation() {
         var window = createWindow(windowComponent, 400, 800)
