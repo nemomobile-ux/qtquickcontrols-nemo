@@ -43,6 +43,14 @@ Rectangle {
     property bool enabled: true
     property int currentIndex: -1
     property int fixedWidth
+    // The button under the selecter, null when nothing is selected
+    property Item selectedButton: null
+
+    function updateSelectedButton() {
+        selectedButton = currentIndex >= 0 ? rectangles.itemAt(currentIndex) : null
+    }
+
+    onCurrentIndexChanged: updateSelectedButton()
 
     function childrenRectWidth() {
         var childWidth = 0
@@ -58,10 +66,8 @@ Rectangle {
         if (button) {
             button.changeIndex()
         }
-        if (currentIndex > -1) {
-            selecter.x = rowElement.children[currentIndex].x
-            selecter.width = rowElement.children[currentIndex].width
-        }
+        // Dragging has moved the selecter and removed its binding
+        selecter.x = Qt.binding(() => main.selectedButton ? main.selectedButton.x : 0)
     }
 
     Image {
@@ -72,14 +78,15 @@ Rectangle {
     }
     Rectangle{
         id: selecter
+        objectName: "selecter"
         anchors.verticalCenter: rowElement.verticalCenter
 
         height: Theme.itemHeightMedium
         color: Theme.accentColor
         clip: true
-        visible: main.currentIndex > -1
-        width: main.currentIndex >= 0 && main.currentIndex < rowElement.children.length ? rowElement.children[main.currentIndex].width : 0
-        x: main.currentIndex >= 0 && main.currentIndex < rowElement.children.length ? rowElement.children[main.currentIndex].x : 0
+        visible: main.selectedButton !== null
+        width: main.selectedButton ? main.selectedButton.width : 0
+        x: main.selectedButton ? main.selectedButton.x : 0
 
         Behavior on x {
             NumberAnimation { duration: 200; easing.type: Easing.OutCubic}
@@ -119,8 +126,12 @@ Rectangle {
         Repeater {
             id: rectangles
             model: main.model
+            // The buttons are created after the start value of currentIndex is set
+            onItemAdded: main.updateSelectedButton()
+            onItemRemoved: Qt.callLater(main.updateSelectedButton)
             delegate: Rectangle {
                 id: rowItem
+                objectName: "button" + index
                 height: Theme.itemHeightSmall
                 width: main.fixedWidth ? (main.fixedWidth/main.model.count) : (text.width+(text.width/name.length*2))
                 color: "transparent"

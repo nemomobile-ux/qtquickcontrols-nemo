@@ -78,6 +78,38 @@ Item {
             compare(row.currentIndex, 0)
         }
 
+        // The blue marker is under the selected button, also with a start value and after changes from outside
+        function test_buttonRowMarker_data() {
+            return [
+                {tag: "nothing", start: -1},
+                {tag: "first", start: 0},
+                {tag: "second", start: 1}
+            ]
+        }
+
+        function checkMarker(row) {
+            const selected = row.currentIndex >= 0
+            tryCompare(findChild(row, "selecter"), "visible", selected)
+            if (selected) {
+                const button = findChild(row, "button" + row.currentIndex)
+                verify(button.width > 0)
+                tryCompare(findChild(row, "selecter"), "width", button.width)
+                tryCompare(findChild(row, "selecter"), "x", button.x)
+            }
+        }
+
+        function test_buttonRowMarker(data) {
+            const row = createTemporaryObject(buttonRowComponent, root, {currentIndex: data.start})
+            checkMarker(row)
+            mouseClick(findChild(row, "button0"))
+            compare(row.currentIndex, 0)
+            checkMarker(row)
+            for (const index of [1, 0, -1]) {
+                row.currentIndex = index
+                checkMarker(row)
+            }
+        }
+
         function test_emptyButtonRow() {
             failOnWarning(/TypeError/)
             const row = createTemporaryObject(emptyButtonRowComponent, root)
