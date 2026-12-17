@@ -40,7 +40,8 @@ Item {
 
     width: parent ? parent.width : implicitWidth
     implicitWidth: Theme.itemWidthLarge + Theme.itemWidthSmall
-    implicitHeight: header.height + Theme.itemSpacingSmall + weekDays.height + Theme.itemSpacingSmall + daysGrid.height
+    implicitHeight: header.height + Theme.itemSpacingSmall + weekDays.height + Theme.itemSpacingSmall
+                    + daysGrid.cellWidth * daysGrid.rows
     height: implicitHeight
 
     property date currentDate: new Date()
@@ -49,6 +50,8 @@ Item {
     property alias dayDelegate: daysGrid.delegate
     property alias weekDaysDelegate: weekendListView.delegate
     property alias selectedDate: calendarModel.selectedDate
+    /*! \internal */
+    property alias _daysGrid: daysGrid
 
     property var monthNames: [qsTr("January"), qsTr("February"), qsTr("March"), qsTr("April"), qsTr("May"), qsTr("June"), qsTr("July"), qsTr("August"), qsTr("September"), qsTr("October"), qsTr("November"), qsTr("December")]
 
@@ -100,7 +103,11 @@ Item {
             anchors.centerIn: parent
             font.pixelSize: Theme.fontSizeLarge
             color: Theme.textColor
-            text: monthNames[calendarModel.selectedDate.getMonth()]
+            text: monthNames[calendarModel.selectedDate.getMonth()] + " " + calendarModel.selectedDate.getFullYear()
+            width: Math.min(implicitWidth, parent.width - 2 * Theme.itemHeightLarge)
+            fontSizeMode: Text.HorizontalFit
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
         }
 
         Image{
@@ -129,7 +136,7 @@ Item {
     Item{
         id: weekDays
         width: datePicker.width
-        height: Math.max(Theme.itemHeightSmall, width / 7)
+        height: Theme.itemHeightSmall
 
         anchors{
             top: header.bottom
@@ -180,14 +187,14 @@ Item {
             clip: true
             delegate: Item{
                 height: ListView.view ? ListView.view.height : 0
-                width: height
+                width: daysGrid.cellWidth
                 clip: true
 
                 Label{
                     text: label
                     anchors.centerIn: parent
                     color: isWeekEnd ? Theme.accentColor : Theme.textColor
-                    font.pixelSize: (parent.height * 0.45 < Theme.fontSizeLarge) ? parent.height * 0.45 : Theme.fontSizeLarge
+                    font.pixelSize: Math.min(parent.width * 0.4, parent.height * 0.6, Theme.fontSizeLarge)
                 }
             }
         }
@@ -195,8 +202,11 @@ Item {
 
     GridView {
         id: daysGrid
+
+        readonly property int rows: Math.max(1, Math.ceil(count / 7))
+
         width: datePicker.width
-        height: cellHeight * Math.max(1, Math.ceil(count / 7))
+        height: cellHeight * rows
         clip: true
         interactive: false
 
@@ -207,8 +217,10 @@ Item {
             right: parent.right
         }
 
-        cellWidth: width / 7
-        cellHeight: cellWidth
+        // Rounded down: with a fraction seven columns can be wider than the grid, and the week gets six
+        cellWidth: Math.floor(width / 7)
+        // Square cells, lower when the picker gets less height, for example in landscape
+        cellHeight: Math.max(1, Math.min(cellWidth, (datePicker.height - y) / rows))
 
         model: calendarModel
 

@@ -49,8 +49,10 @@ Item{
 
     Item{
         id: clockWidget
-        width: parent.width
-        height: parent.width
+        // The whole circle is visible, also when the picker is wider than high
+        width: Math.min(parent.width, parent.height)
+        height: width
+        anchors.centerIn: parent
 
         RingIndicator{
             id: hours12
@@ -125,7 +127,7 @@ Item{
     }
 
     MouseArea{
-        anchors.fill: parent
+        anchors.fill: clockWidget
         enabled: !timePicker.readOnly
         hoverEnabled: true
         onPositionChanged: {

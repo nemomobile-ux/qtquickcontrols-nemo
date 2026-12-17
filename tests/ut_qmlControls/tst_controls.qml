@@ -16,6 +16,11 @@ Item {
     }
 
     Component {
+        id: timePickerComponent
+        TimePicker { readOnly: false }
+    }
+
+    Component {
         id: buttonRowComponent
         ButtonRow {
             width: 480
@@ -68,6 +73,35 @@ Item {
     TestCase {
         name: "Controls"
         when: windowShown
+
+        // Every week is one row below the names of the days, whatever the width is
+        function test_datePickerHasSevenColumns() {
+            const picker = createTemporaryObject(datePickerComponent, root)
+            for (let width = 300; width < 1500; width += 7) {
+                picker.width = width + width % 5 / 5
+                verify(Math.floor(picker._daysGrid.width / picker._daysGrid.cellWidth) === 7, "width " + picker.width)
+            }
+        }
+
+        // In landscape a page gives the picker less height than width
+        function test_datePickerFitsHeight() {
+            const picker = createTemporaryObject(datePickerComponent, root, {width: 900, height: 400})
+            picker.selectedDate = new Date(2026, 10, 15)
+            compare(picker._daysGrid.rows, 6)
+            verify(picker._daysGrid.y + picker._daysGrid.height <= 400.5)
+            picker.height = picker.implicitHeight
+            compare(picker._daysGrid.cellHeight, picker._daysGrid.cellWidth)
+        }
+
+        // The circle is in the middle of a picker that is wider than high: a click at its right edge sets 15 minutes
+        function test_timePickerInWideArea() {
+            const picker = createTemporaryObject(timePickerComponent, root, {width: 470, height: 300})
+            picker.currentTime = new Date(2026, 0, 1, 10, 0)
+            mouseClick(picker, 235 + 150 - 3, 150)
+            compare(picker.currentTime.getMinutes(), 15)
+            mouseClick(picker, 3, 150)
+            compare(picker.currentTime.getMinutes(), 15)
+        }
 
         function test_monthArrows_data() {
             return [
