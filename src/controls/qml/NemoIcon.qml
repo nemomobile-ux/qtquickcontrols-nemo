@@ -41,6 +41,9 @@ Image {
 
     layer.enabled: colorized
     layer.effect: MultiEffect {
+        // Colorization keeps the luminance, and a black icon would stay black: make all pixels white first
+        contrast: -1
+        brightness: 0.5
         colorization: 1
         colorizationColor: nemoIcon.color
     }
