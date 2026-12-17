@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import Nemo
 import Nemo.Controls
 
 Item {
@@ -39,6 +40,23 @@ Item {
             height: 100
 
             ActionButton { id: button }
+        }
+    }
+
+    Component {
+        id: listComponent
+        ListView {
+            width: 480
+            height: 600
+            model: ListModel {
+                ListElement { name: "one" }
+                ListElement { name: "two" }
+                ListElement { name: "two" }
+            }
+            delegate: Item {
+                width: 480
+                height: 50
+            }
         }
     }
 
@@ -120,6 +138,15 @@ Item {
             verify(!!overlay)
             compare(overlay.visible, true)
             tryCompare(overlay, "status", Image.Ready)
+        }
+
+        // A list has headings only when the application sets a section property
+        function test_listSections() {
+            const list = createTemporaryObject(listComponent, root)
+            tryCompare(list, "contentHeight", 150)
+            list.section.property = "name"
+            tryVerify(function() { return list.contentHeight > 150 })
+            verify(list.contentHeight <= 150 + 2 * Theme.itemHeightMedium)
         }
     }
 }
