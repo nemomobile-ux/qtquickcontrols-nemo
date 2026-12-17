@@ -24,5 +24,6 @@
         <file>images/example.jpg</file>
         <file>images/textinput.png</file>
         <file>content/NemoIconPage.qml</file>
+        <file>content/ColorsPage.qml</file>
     </qresource>
 </RCC>

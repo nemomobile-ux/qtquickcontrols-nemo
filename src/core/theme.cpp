@@ -27,7 +27,7 @@
 #include <QJsonObject>
 #include <QQmlEngine>
 #include <QScreen>
-#include <math.h>
+#include <cmath>
 
 static Theme* themeInstance = 0;
 static const qreal MillimetersPerInch = 25.4;
@@ -117,6 +117,87 @@ float Theme::dp(float value)
 float Theme::mm(float value)
 {
     return value * m_mmScaleFactor;
+}
+
+namespace {
+// Color in OKLCH (https://bottosson.github.io/posts/oklab/). Colors with the same lightness look equally light there.
+// In HSL, yellow looks much lighter than blue with the same lightness.
+struct Oklch {
+    double lightness;
+    double chroma;
+    double hue;
+};
+
+double toLinear(double value)
+{
+    return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+}
+
+double fromLinear(double value)
+{
+    return value <= 0.0031308 ? value * 12.92 : 1.055 * std::pow(value, 1 / 2.4) - 0.055;
+}
+
+Oklch toOklch(const QColor& color)
+{
+    const double red = toLinear(color.redF());
+    const double green = toLinear(color.greenF());
+    const double blue = toLinear(color.blueF());
+    const double l = std::cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+    const double m = std::cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+    const double s = std::cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+    const double a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const double b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    return { 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, std::hypot(a, b), std::atan2(b, a) };
+}
+
+// Returns an invalid color if the screen can't show it
+QColor fromOklch(const Oklch& color)
+{
+    const double a = color.chroma * std::cos(color.hue);
+    const double b = color.chroma * std::sin(color.hue);
+    const double l = std::pow(color.lightness + 0.3963377774 * a + 0.2158037573 * b, 3);
+    const double m = std::pow(color.lightness - 0.1055613458 * a - 0.0638541728 * b, 3);
+    const double s = std::pow(color.lightness - 0.0894841775 * a - 1.2914855480 * b, 3);
+    const double red = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    const double green = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    const double blue = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+    const double tolerance = 0.001;
+    if (qMin(red, qMin(green, blue)) < -tolerance || qMax(red, qMax(green, blue)) > 1 + tolerance) {
+        return QColor();
+    }
+    return QColor::fromRgbF(fromLinear(qBound(0.0, red, 1.0)), fromLinear(qBound(0.0, green, 1.0)),
+        fromLinear(qBound(0.0, blue, 1.0)));
+}
+}
+
+/*!
+ * Keeps the hue of the color and takes the tone, which is the lightness and the strength, from the accent color.
+ * A quarter of the difference in lightness stays, so that dark blue and light blue are still two colors. A color
+ * never gets stronger: gray stays gray. The accent color itself does not change.
+ */
+QColor Theme::colorToTheme(const QColor& color) const
+{
+    if (!color.isValid()) {
+        return QColor(m_accentColor);
+    }
+
+    const double keptLightness = 0.25;
+    // With a gray accent color, the colors can still be told apart
+    const double minimumChroma = 0.1;
+
+    const Oklch accent = toOklch(QColor(m_accentColor));
+    Oklch tuned = toOklch(color);
+    tuned.lightness = accent.lightness + keptLightness * (tuned.lightness - accent.lightness);
+    tuned.chroma = qMin(tuned.chroma, qMax(accent.chroma, minimumChroma));
+
+    QColor result = fromOklch(tuned);
+    while (!result.isValid() && tuned.chroma > 0) {
+        tuned.chroma = qMax(0.0, tuned.chroma - 0.002);
+        result = fromOklch(tuned);
+    }
+    result.setAlphaF(color.alphaF());
+    return result;
 }
 
 void Theme::setThemeValues()
