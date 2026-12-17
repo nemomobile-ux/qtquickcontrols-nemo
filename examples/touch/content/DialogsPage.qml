@@ -42,7 +42,7 @@ Page {
 
     headerTools: HeaderToolsLayout {
         showBackButton: true;
-        title: qsTr("Query dialog example")
+        title: qsTr("Dialogs")
     }
 
     Image {
@@ -94,7 +94,7 @@ Page {
             margins: 20
             horizontalCenter: parent.horizontalCenter
         }
-        text: qsTr("Standart query dialog")
+        text: qsTr("Standard query dialog")
         onClicked: {
             deleteDialog.inline = false
             deleteDialog.open()
@@ -134,7 +134,7 @@ Page {
     Button {
         id: selectionButton
         anchors{
-            top: inlineButton.bottom
+            top: simpleButton.bottom
             margins: 20
             horizontalCenter: parent.horizontalCenter
         }
@@ -163,7 +163,7 @@ Page {
         id: simpleDialog
         acceptText: qsTr("Ok")
         headingText: qsTr("Simple dialog")
-        subLabelText: qsTr("Simple diaolg is open")
+        subLabelText: qsTr("Simple dialog is open")
 
         inline: false
 
@@ -181,7 +181,7 @@ Page {
 
         cancelText: qsTr("Cancel")
         acceptText: qsTr("Ok")
-        headingText: qsTr("Select you favorite animal?")
+        headingText: qsTr("Select your favorite animal")
         subLabelText: qsTr("")
 
         model: animalsModel
@@ -224,7 +224,7 @@ Page {
         id: customDialog
         icon: "image://theme/user"
         headingText: qsTr("Send message")
-        subLabelText: qsTr("Select prefered channel")
+        subLabelText: qsTr("Select the preferred channel")
         //inline: false;
         visible: false;
         acceptText: qsTr("Ok")
@@ -262,7 +262,7 @@ Page {
 
         onSelected: {
             showButton();
-            deleteDialog.close()
+            customDialog.close()
         }
 
     }
