@@ -42,7 +42,10 @@ ListView {
     property color bottomGradientColor: Theme.backgroundColor
 
     section.criteria: ViewSection.FullString
-    section.delegate: Component{
+    // Without a property Qt takes the only role of a simple model, and each item would get its own text as a heading
+    section.delegate: section.property !== "" ? sectionHeading : null
+
+    Component {
         id: sectionHeading
         Rectangle {
             width: listView.width
