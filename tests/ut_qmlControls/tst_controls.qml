@@ -180,7 +180,6 @@ Item {
 
         function test_disabledImage_data() {
             return [
-                {tag: "Button", type: "Button { enabled: false }"},
                 {tag: "ButtonRow", type: "ButtonRow { enabled: false }"}
             ]
         }

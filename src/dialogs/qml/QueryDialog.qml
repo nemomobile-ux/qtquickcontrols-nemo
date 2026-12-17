@@ -38,13 +38,23 @@ Item {
         id: shadow
         width: parent.width
         // One third of the window, more for a long text
-        height: inline ? Math.min(parent.height - cancel.height,
-                                  Math.max((parent.height - cancel.height) / 3,
+        height: inline ? Math.min(parent.height - buttonArea.height,
+                                  Math.max((parent.height - buttonArea.height) / 3,
                                            heading.height + subLabel.anchors.topMargin + subLabel.height + 2 * Theme.itemSpacingLarge))
-                       : parent.height - cancel.height
+                       : parent.height - buttonArea.height
         opacity: shell.bgOpacity
         color: Theme.backgroundColor
-        anchors.bottom: cancel.top
+        anchors.bottom: buttonArea.top
+    }
+
+    // The same background behind the buttons, they have round corners
+    Rectangle {
+        id: buttonArea
+        width: parent.width
+        height: Theme.itemHeightLarge + Theme.itemSpacingSmall * 2
+        opacity: shell.bgOpacity
+        color: Theme.backgroundColor
+        anchors.bottom: parent.bottom
     }
 
     Image{
@@ -91,11 +101,13 @@ Item {
 
     Button {
         id: cancel
-        width: parent.width / 2
+        width: (parent.width - Theme.itemSpacingSmall * 3) / 2
         height: Theme.itemHeightLarge
         anchors {
             left: parent.left
             bottom: parent.bottom
+            leftMargin: Theme.itemSpacingSmall
+            bottomMargin: Theme.itemSpacingSmall
         }
         onClicked: {
             shell.canceled()
@@ -105,12 +117,14 @@ Item {
     }
     Button {
         id: accept
-        width: parent.width / 2
+        width: (parent.width - Theme.itemSpacingSmall * 3) / 2
         height: Theme.itemHeightLarge
         primary: true
         anchors {
             left: cancel.right
             bottom: parent.bottom
+            leftMargin: Theme.itemSpacingSmall
+            bottomMargin: Theme.itemSpacingSmall
         }
         onClicked: {
             shell.accepted()

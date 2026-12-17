@@ -103,7 +103,7 @@ Item {
 
         // The button at the bottom right of the dialog
         function acceptButton(dialog) {
-            return dialog.childAt(dialog.width - 5, dialog.height - 5)
+            return dialog.childAt(dialog.width - Theme.itemSpacingSmall - 5, dialog.height - Theme.itemSpacingSmall - 5)
         }
 
         function test_hiddenUntilOpen_data() { return dialogs_data() }

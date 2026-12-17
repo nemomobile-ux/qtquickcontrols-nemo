@@ -33,9 +33,9 @@ import QtQuick.Controls
 
     Graphic design of the button elements by Greg Goncharov (gregguh).
 
-    Every size is a ratio of the button height, which is
-    \c Theme.itemHeightMedium, so the button scales with the theme's dp
-    factor. Every colour comes from the Theme: the variant colour is the top
+    Every size is a ratio of \c Theme.itemHeightMedium, so the button scales
+    with the theme's dp factor. This is also the height of the button; a
+    label with more lines makes it taller. Every colour comes from the Theme: the variant colour is the top
     of the gradient and the other stops are derived from it.
 
     \section1 Variants
@@ -69,7 +69,8 @@ import QtQuick.Controls
     \c icon.name is not used. \c display chooses between
     \c AbstractButton.TextOnly, \c AbstractButton.IconOnly and
     \c AbstractButton.TextBesideIcon. An icon-only button keeps the full
-    height and becomes almost square.
+    height and becomes almost square. A label that doesn't fit into the
+    width of the button is cut with an ellipsis.
 
     Here is a short example: a dialog's button row with a destructive and
     a primary action, and an icon-only button beside them.
@@ -129,18 +130,21 @@ Button {
     readonly property bool _accent: !destructive && (primary || highlighted || checked)
     readonly property bool _lightLabel: _accent || destructive || backgrounded
     readonly property bool _showIcon: icon.source != "" && display !== AbstractButton.TextOnly
-    readonly property real _unit: Math.max(1, Math.round(implicitHeight * geometry.shadowOffset))
+    readonly property bool _showLabel: text !== "" && display !== AbstractButton.IconOnly
+    readonly property real _size: Theme.itemHeightMedium
+    readonly property real _unit: Math.max(1, Math.round(_size * geometry.shadowOffset))
 
-    implicitHeight: Theme.itemHeightMedium
-    implicitWidth: display === AbstractButton.IconOnly ? Math.round(implicitHeight * geometry.iconOnlyWidth) : Math.max(implicitHeight, implicitContentWidth + leftPadding + rightPadding)
-    leftPadding: display === AbstractButton.IconOnly ? 0 : _showIcon ? Math.round(implicitHeight * geometry.iconInset) : Math.round(implicitHeight * geometry.sidePadding)
-    rightPadding: display === AbstractButton.IconOnly ? 0 : Math.round(implicitHeight * geometry.sidePadding)
+    implicitHeight: Math.max(_size, implicitContentHeight + Math.round(_size * geometry.iconInset))
+    implicitWidth: display === AbstractButton.IconOnly ? Math.round(_size * geometry.iconOnlyWidth)
+                                                       : Math.max(_size, implicitContentWidth + leftPadding + rightPadding)
+    leftPadding: display === AbstractButton.IconOnly ? 0 : _showIcon ? Math.round(_size * geometry.iconInset) : Math.round(_size * geometry.sidePadding)
+    rightPadding: display === AbstractButton.IconOnly ? 0 : Math.round(_size * geometry.sidePadding)
     topPadding: 0
     bottomPadding: 0
 
     /*!
         \internal
-        Proportions of the button as fractions of its height, on a grid of
+        Proportions of the button as fractions of the standard height, on a grid of
         30 units.
     */
     QtObject {
@@ -216,7 +220,7 @@ Button {
             id: pill
 
             anchors.fill: parent
-            radius: Math.round(height * geometry.radius)
+            radius: Math.round(Math.min(height, control._size) * geometry.radius)
             color: control.backgrounded ? Theme.backgroundColor : "transparent"
             gradient: control.backgrounded ? null : outline
 
@@ -275,8 +279,13 @@ Button {
     }
 
     contentItem: Item {
-        implicitWidth: content.implicitWidth
-        implicitHeight: content.implicitHeight
+        id: contentBox
+
+        // The part of the width that the label can't use
+        readonly property real iconSpace: control._showIcon ? iconItem.width + (control._showLabel ? content.spacing : 0) : 0
+
+        implicitWidth: iconSpace + (control._showLabel ? label.implicitWidth : 0)
+        implicitHeight: Math.max(control._showIcon ? iconItem.height : 0, control._showLabel ? label.implicitHeight : 0)
 
         // Centred, so a button wider than its content keeps icon and label
         // in the middle.
@@ -284,14 +293,14 @@ Button {
             id: content
 
             anchors.centerIn: parent
-            spacing: Math.round(control.implicitHeight * geometry.iconGap)
+            spacing: Math.round(control._size * geometry.iconGap)
 
             NemoIcon {
                 id: iconItem
 
                 visible: control._showIcon
                 source: control.icon.source
-                width: Math.round(control.implicitHeight * geometry.iconSize)
+                width: Math.round(control._size * geometry.iconSize)
                 height: width
                 sourceSize.width: width
                 sourceSize.height: height
@@ -306,15 +315,18 @@ Button {
             Item {
                 id: labelBox
 
-                visible: control.text !== "" && control.display !== AbstractButton.IconOnly
-                implicitWidth: label.implicitWidth
-                implicitHeight: label.implicitHeight
+                visible: control._showLabel
+                width: Math.max(0, Math.min(label.implicitWidth, control.availableWidth - contentBox.iconSpace))
+                height: label.implicitHeight
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
                     id: labelShadow
 
                     y: control._unit
+                    width: label.width
+                    horizontalAlignment: label.horizontalAlignment
+                    elide: label.elide
                     text: label.text
                     font: label.font
                     color: Qt.rgba(0, 0, 0, 0.11)
@@ -324,6 +336,9 @@ Button {
                 Text {
                     id: label
 
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
                     text: control.text
                     color: colors.label
                     opacity: control.enabled ? 1 : control._lightLabel ? 0.5 : 0.33
