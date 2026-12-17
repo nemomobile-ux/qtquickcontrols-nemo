@@ -200,6 +200,12 @@ QColor Theme::colorToTheme(const QColor& color) const
     return result;
 }
 
+QColor Theme::textColorOn(const QColor& background) const
+{
+    const double luma = 0.299 * background.redF() + 0.587 * background.greenF() + 0.114 * background.blueF();
+    return luma > 0.5 ? QColor(Qt::black) : QColor(Qt::white);
+}
+
 void Theme::setThemeValues()
 {
     m_dpScaleFactor = m_dpScaleFactorValue->value("1").toFloat();

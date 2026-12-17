@@ -220,4 +220,23 @@ void Ut_CoreTheme::colorToThemeFollowsTheme()
     QCOMPARE(theme.colorToTheme(QColor("#e66e2a")).name(), QString("#e66e2a"));
 }
 
+void Ut_CoreTheme::textColorOn_data()
+{
+    QTest::addColumn<QColor>("background");
+    QTest::addColumn<QColor>("text");
+    QTest::newRow("blue") << QColor("#0000ff") << QColor("#ffffff");
+    QTest::newRow("yellow") << QColor("#ffff00") << QColor("#000000");
+    QTest::newRow("yellow in the theme") << Theme().colorToTheme(QColor("#ffff00")) << QColor("#000000");
+    QTest::newRow("blue in the theme") << Theme().colorToTheme(QColor("#0000ff")) << QColor("#ffffff");
+    QTest::newRow("white") << QColor("#ffffff") << QColor("#000000");
+    QTest::newRow("black") << QColor("#000000") << QColor("#ffffff");
+}
+
+void Ut_CoreTheme::textColorOn()
+{
+    QFETCH(QColor, background);
+    QFETCH(QColor, text);
+    QCOMPARE(Theme().textColorOn(background), text);
+}
+
 QTEST_MAIN(Ut_CoreTheme)

@@ -37,6 +37,8 @@ private slots:
     void colorToTheme();
     void colorToThemeKeepsAccentAndGray();
     void colorToThemeFollowsTheme();
+    void textColorOn_data();
+    void textColorOn();
 };
 
 #endif // UT_CORETHEME_H

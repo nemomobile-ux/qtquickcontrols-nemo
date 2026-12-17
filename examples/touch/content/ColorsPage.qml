@@ -35,7 +35,7 @@ import QtQuick
 import Nemo
 import Nemo.Controls
 
-// Theme.colorToTheme() for colors that do not come from the theme, such as the color of a calendar
+// Theme.colorToTheme() and Theme.textColorOn() for colors that do not come from the theme, such as the color of a calendar
 Page {
     id: root
 
@@ -54,6 +54,7 @@ Page {
         Label {
             id: label
             anchors.centerIn: parent
+            color: parent.color.a > 0 ? Theme.textColorOn(parent.color) : Theme.textColor
         }
     }
 
