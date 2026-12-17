@@ -7,6 +7,8 @@ FAILED=0
 # The Qt Quick Test cases load the modules of this build (ctest passes them -import)
 QML_IMPORT_PATH=$(realpath "$BUILD_DIR")
 export QML_IMPORT_PATH
+# Valgrind reports false errors in the machine code that PCRE generates for regular expressions
+export QT_ENABLE_REGEXP_JIT=0
 for test in "$BUILD_DIR"/tests/ut_*/ut_*; do
     [ -x "$test" ] && [ -f "$test" ] || continue
     name=$(basename "$test")
