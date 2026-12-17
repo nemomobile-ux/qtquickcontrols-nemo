@@ -51,6 +51,47 @@ Item {
         name: "Dialogs"
         when: windowShown
 
+        function visibleTexts(item) {
+            let texts = []
+            for (const child of item.children) {
+                if (child.paintedHeight > 0 && child.text) {
+                    texts.push(child)
+                }
+                texts = texts.concat(visibleTexts(child))
+            }
+            return texts
+        }
+
+        function test_longTexts_data() {
+            return [
+                {tag: "Dialog", component: simpleComponent},
+                {tag: "QueryDialog", component: queryComponent},
+                {tag: "SelectionDialog", component: selectionComponent}
+            ]
+        }
+
+        // Long texts, as in a translation or at a large scale, stay inside the dialog and do not cover each other
+        function test_longTexts(data) {
+            const heading = "Do you really want to delete this conversation with all its messages and pictures?"
+            const dialog = createTemporaryObject(data.component, root,
+                                                 {headingText: heading, subLabelText: heading + " " + heading,
+                                                  acceptText: "Delete everything that I have selected now"})
+            dialog.open()
+            waitForRendering(dialog)
+            const buttonTop = root.height - Theme.itemHeightLarge
+            let lastBottom = 0
+            for (const text of visibleTexts(dialog)) {
+                const top = text.mapToItem(root, 0, (text.height - text.paintedHeight) / 2).y
+                verify(text.paintedWidth <= text.width + 1, "width of: " + text.text)
+                if (text.text.startsWith("Do you")) {
+                    verify(top >= lastBottom, "top of: " + text.text)
+                    lastBottom = top + text.paintedHeight
+                    verify(lastBottom <= buttonTop, "bottom of: " + text.text)
+                }
+            }
+            verify(lastBottom > 0)
+        }
+
         function dialogs_data() {
             return [
                 {tag: "Dialog", component: simpleComponent},

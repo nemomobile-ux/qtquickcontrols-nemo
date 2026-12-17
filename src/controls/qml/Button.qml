@@ -102,6 +102,10 @@ Button {
         text: control.text
         color: Theme.textColor
         font.pixelSize: Theme.fontSizeMedium
+        // A long text gets smaller, then shorter, instead of running out of the button
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.fontSizeTiny
+        elide: Text.ElideRight
         font.weight: control.primary ? Theme.fontWeightLarge : Theme.fontWeightMedium
         font.family: Theme.fontFamily
         font.styleName: Theme.fontStyleName
