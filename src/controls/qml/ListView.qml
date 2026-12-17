@@ -89,6 +89,8 @@ ListView {
 
     activeFocusOnTab: true
 
+    // The highlight is for the keyboard: no item has it until the first arrow key
+    currentIndex: -1
     highlight: Rectangle {
         color: Theme.accentColor
         opacity: listView.activeFocus ? 0.3 : 0.15

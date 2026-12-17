@@ -7,6 +7,7 @@ class Ut_QmlListView : public QObject {
     Q_OBJECT
 private slots:
     void checkWarning();
+    void highlightStartsWithKeyboard();
 };
 
 #endif
