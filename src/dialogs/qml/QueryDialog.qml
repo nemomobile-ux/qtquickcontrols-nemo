@@ -37,7 +37,11 @@ Item {
     Rectangle {
         id: shadow
         width: parent.width
-        height: inline ? (parent.height-cancel.height)/3 : parent.height-cancel.height
+        // One third of the window, more for a long text
+        height: inline ? Math.min(parent.height - cancel.height,
+                                  Math.max((parent.height - cancel.height) / 3,
+                                           heading.height + subLabel.anchors.topMargin + subLabel.height + 2 * Theme.itemSpacingLarge))
+                       : parent.height - cancel.height
         opacity: shell.bgOpacity
         color: Theme.backgroundColor
         anchors.bottom: cancel.top
@@ -61,7 +65,9 @@ Item {
         id: heading
         width: parent.width*0.95
         anchors{
-            centerIn: inline ? shadow : parent
+            centerIn: shadow
+            // The heading and the text below it are centered together
+            verticalCenterOffset: subLabel.text !== "" ? -(subLabel.anchors.topMargin + subLabel.height) / 2 : 0
         }
         horizontalAlignment: Text.AlignHCenter
         font.weight: Theme.fontWeightLarge

@@ -59,10 +59,11 @@ Item {
     Label {
         id: heading
         width: parent.width*0.95
-        height: Theme.itemHeightLarge
+        height: Math.max(Theme.itemHeightLarge, implicitHeight)
 
         anchors{
             top: parent.top
+            horizontalCenter: parent.horizontalCenter
         }
 
         horizontalAlignment: Text.AlignHCenter
