@@ -22,6 +22,7 @@ TimePicker 2.0 TimePicker.qml
 ToolButton 2.0 ToolButton.qml
 ScrollDecorator 2.0 ScrollDecorator.qml
 TextField 2.0 TextField.qml
+TextArea 2.0 TextArea.qml
 ProgressBar 2.0 ProgressBar.qml
 ActionButton 2.0 ActionButton.qml
 NemoIcon 2.0 NemoIcon.qml
