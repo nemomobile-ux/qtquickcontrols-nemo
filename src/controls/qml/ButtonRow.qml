@@ -39,6 +39,8 @@ Rectangle {
     implicitWidth: fixedWidth ? fixedWidth  : childrenRectWidth()
     color: Theme.fillDarkColor
     height: Theme.itemHeightSmall
+    radius: height / 2
+    opacity: enabled ? 1 : 0.5
     property ListModel model: ListModel {}
     property bool enabled: true
     property int currentIndex: -1
@@ -70,20 +72,14 @@ Rectangle {
         selecter.x = Qt.binding(() => main.selectedButton ? main.selectedButton.x : 0)
     }
 
-    Image {
-        anchors.fill: parent
-        visible: !main.enabled
-        source: "qrc:///images/disabled-overlay.png"
-        fillMode: Image.Tile
-    }
     Rectangle{
         id: selecter
         objectName: "selecter"
         anchors.verticalCenter: rowElement.verticalCenter
 
-        height: Theme.itemHeightMedium
+        height: main.height
+        radius: height / 2
         color: Theme.accentColor
-        clip: true
         visible: main.selectedButton !== null
         width: main.selectedButton ? main.selectedButton.width : 0
         x: main.selectedButton ? main.selectedButton.x : 0
@@ -140,6 +136,7 @@ Rectangle {
                     id: text
                     text: name
                     height: parent.height
+                    verticalAlignment: Text.AlignVCenter
                     elide:Text.ElideNone
                     anchors.centerIn: parent
 

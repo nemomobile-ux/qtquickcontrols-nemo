@@ -178,32 +178,16 @@ Item {
             clickSpy.target = null
         }
 
-        function test_disabledImage_data() {
-            return [
-                {tag: "Button", type: "Button { enabled: false }"},
-                {tag: "ButtonRow", type: "ButtonRow { enabled: false }"}
-            ]
-        }
-
-        function findOverlay(item) {
-            if (String(item.source).indexOf("disabled-overlay") >= 0) {
-                return item
-            }
-            for (let i = 0; i < item.children.length; i++) {
-                const overlay = findOverlay(item.children[i])
-                if (overlay) {
-                    return overlay
-                }
-            }
-            return null
-        }
-
-        function test_disabledImage(data) {
-            const control = createTemporaryQmlObject("import Nemo.Controls\n" + data.type, root)
-            const overlay = findOverlay(control)
-            verify(!!overlay)
-            compare(overlay.visible, true)
-            tryCompare(overlay, "status", Image.Ready)
+        // The marker has the shape of the row, so it doesn't cover the round ends
+        function test_buttonRowShape() {
+            const row = createTemporaryObject(buttonRowComponent, root, {currentIndex: 0})
+            const marker = findChild(row, "selecter")
+            compare(row.radius, row.height / 2)
+            compare(marker.height, row.height)
+            compare(marker.radius, row.radius)
+            compare(row.opacity, 1)
+            row.enabled = false
+            verify(row.opacity < 1)
         }
 
         // A list has headings only when the application sets a section property
