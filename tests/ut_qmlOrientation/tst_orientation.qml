@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtTest
 
 import Nemo.Controls
@@ -38,6 +39,15 @@ TestCase {
         id: landscapePageComponent
         Page {
             allowedOrientations: Qt.LandscapeOrientation
+        }
+    }
+
+    Component {
+        id: toolsPageComponent
+        Page {
+            headerTools: HeaderToolsLayout {
+                title: "Landscape"
+            }
         }
     }
 
@@ -123,5 +133,49 @@ TestCase {
 
         window.pageStack.pop()
         tryVerify(function() { return upDirection(window) === "right" }, 2000)
+    }
+
+    // Applications change their pages when isUiPortrait changes, so it must not change back and forth
+    function test_rotatesOnce() {
+        var window = createWindow()
+        var content = window.pageStack.parent
+        var portraitChanges = 0
+        var sizes = []
+        window.isUiPortraitChanged.connect(function() { portraitChanges++ })
+        content.widthChanged.connect(function() { sizes.push(content.width) })
+
+        window._screenOrientation = Qt.LandscapeOrientation
+        tryVerify(function() { return upDirection(window) === "left" }, 2000)
+        wait(500)
+        compare(portraitChanges, 1)
+        compare(sizes, [800])
+        compare(content.opacity, 1)
+
+        window._screenOrientation = Qt.PortraitOrientation
+        tryVerify(function() { return upDirection(window) === "top" }, 2000)
+        wait(500)
+        compare(portraitChanges, 2)
+        compare(sizes, [800, 400])
+    }
+
+    // An application can show another page in landscape: its header appears together with the page, without its own fade
+    function test_headerChangesWithRotation() {
+        var window = createWindow()
+        tryCompare(window.header, "opacity", 1)
+        wait(600)
+        window.isUiPortraitChanged.connect(function() {
+            window.pageStack.push(toolsPageComponent, {}, StackView.Immediate)
+        })
+        var lowestOpacity = 1
+        window.header.opacityChanged.connect(function() {
+            lowestOpacity = Math.min(lowestOpacity, window.header.opacity)
+        })
+
+        window._screenOrientation = Qt.LandscapeOrientation
+        tryVerify(function() { return window.pageStack.depth === 2 }, 2000)
+        compare(window.header.toolBarLayout.title, "Landscape")
+        wait(600)
+        compare(lowestOpacity, 1)
+        compare(window.header.opacity, 1)
     }
 }

@@ -157,6 +157,13 @@ Item {
             if (changeToolsLayoutAnim.running) {
                 changeToolsLayoutAnim.complete()
             }
+            // The page is faded out while the window rotates, a fade of the header would follow it as a second flick
+            if (header.stackView.orientationTransitionRunning) {
+                header.closeDrawer()
+                header.updateHeaderTools()
+                header.propagateHeaderReference()
+                return
+            }
             changeToolsLayoutAnim.start()
         }
     }
