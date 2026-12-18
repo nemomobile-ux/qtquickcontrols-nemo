@@ -152,6 +152,10 @@ ApplicationWindow {
             page: "content/StatusNotifyPage.qml"
         }
         ListElement {
+            title: qsTr("Colors")
+            page: "content/ColorsPage.qml"
+        }
+        ListElement {
             title: qsTr("Broken page")
             page: "content/BrokenPage.qml"
         }

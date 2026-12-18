@@ -33,6 +33,12 @@ private slots:
     void defaultsForMissingKeys();
     void loadInvalidTheme();
     void configuredThemeAtStartup();
+    void colorToTheme_data();
+    void colorToTheme();
+    void colorToThemeKeepsAccentAndGray();
+    void colorToThemeFollowsTheme();
+    void textColorOn_data();
+    void textColorOn();
 };
 
 #endif // UT_CORETHEME_H

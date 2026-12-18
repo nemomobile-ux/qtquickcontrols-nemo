@@ -175,4 +175,68 @@ void Ut_CoreTheme::configuredThemeAtStartup()
     QCOMPARE(theme.accentColor(), QString("#e66e2a"));
 }
 
+void Ut_CoreTheme::colorToTheme_data()
+{
+    QTest::addColumn<QColor>("color");
+    QTest::newRow("default calendar") << QColor("#0000ff");
+    QTest::newRow("dark blue") << QColor("#000080");
+    QTest::newRow("red") << QColor("#ff0000");
+    QTest::newRow("yellow") << QColor("#ffff00");
+    QTest::newRow("green") << QColor("#00ff00");
+    QTest::newRow("magenta") << QColor("#ff00ff");
+}
+
+// The hue stays about the same, and the color is no longer as strong as a pure color
+void Ut_CoreTheme::colorToTheme()
+{
+    QFETCH(QColor, color);
+    Theme theme;
+    const QColor tuned = theme.colorToTheme(color);
+    QVERIFY(tuned.isValid());
+    QVERIFY(tuned != color);
+    const int difference = qAbs(tuned.hslHue() - color.hslHue());
+    QVERIFY2(qMin(difference, 360 - difference) < 25, qPrintable(tuned.name()));
+    QVERIFY2(tuned.hslSaturationF() < 1, qPrintable(tuned.name()));
+    // White text is readable on the color, and the color is visible on the black background
+    QVERIFY2(tuned.lightnessF() > 0.3 && tuned.lightnessF() < 0.7, qPrintable(tuned.name()));
+}
+
+void Ut_CoreTheme::colorToThemeKeepsAccentAndGray()
+{
+    Theme theme;
+    QCOMPARE(theme.colorToTheme(QColor(theme.accentColor())).name(), theme.accentColor());
+    QCOMPARE(theme.colorToTheme(QColor()).name(), theme.accentColor());
+    QVERIFY(theme.colorToTheme(QColor("#808080")).hslSaturationF() < 0.02);
+    QVERIFY(theme.colorToTheme(QColor("#0000ff")) != theme.colorToTheme(QColor("#000080")));
+    QCOMPARE(theme.colorToTheme(QColor(0, 0, 255, 128)).alpha(), 128);
+}
+
+void Ut_CoreTheme::colorToThemeFollowsTheme()
+{
+    Theme theme;
+    const QColor before = theme.colorToTheme(QColor("#0000ff"));
+    QVERIFY(theme.loadTheme(QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json"));
+    QVERIFY(theme.colorToTheme(QColor("#0000ff")) != before);
+    QCOMPARE(theme.colorToTheme(QColor("#e66e2a")).name(), QString("#e66e2a"));
+}
+
+void Ut_CoreTheme::textColorOn_data()
+{
+    QTest::addColumn<QColor>("background");
+    QTest::addColumn<QColor>("text");
+    QTest::newRow("blue") << QColor("#0000ff") << QColor("#ffffff");
+    QTest::newRow("yellow") << QColor("#ffff00") << QColor("#000000");
+    QTest::newRow("yellow in the theme") << Theme().colorToTheme(QColor("#ffff00")) << QColor("#000000");
+    QTest::newRow("blue in the theme") << Theme().colorToTheme(QColor("#0000ff")) << QColor("#ffffff");
+    QTest::newRow("white") << QColor("#ffffff") << QColor("#000000");
+    QTest::newRow("black") << QColor("#000000") << QColor("#ffffff");
+}
+
+void Ut_CoreTheme::textColorOn()
+{
+    QFETCH(QColor, background);
+    QFETCH(QColor, text);
+    QCOMPARE(Theme().textColorOn(background), text);
+}
+
 QTEST_MAIN(Ut_CoreTheme)

@@ -21,6 +21,7 @@
 #define THEME_H
 
 #include <MDConfItem>
+#include <QColor>
 #include <QObject>
 #include <QQmlEngine>
 
@@ -78,6 +79,10 @@ public:
     Q_INVOKABLE bool loadTheme(const QString fileName);
     Q_INVOKABLE float dp(float value);
     Q_INVOKABLE float mm(float value);
+    // The color in the tone of the theme, for colors from outside, such as the color of a calendar
+    Q_INVOKABLE QColor colorToTheme(const QColor& color) const;
+    // Black or white text, whichever reads better on the background
+    Q_INVOKABLE QColor textColorOn(const QColor& background) const;
 
     qreal itemWidthExtraLarge() const { return m_itemWidthExtraLarge * m_dpScaleFactor; }
     qreal itemWidthLarge() const { return m_itemWidthLarge * m_dpScaleFactor; }
