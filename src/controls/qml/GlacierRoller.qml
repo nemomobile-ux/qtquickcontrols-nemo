@@ -19,6 +19,7 @@
 
 import QtQuick
 import Nemo
+import Nemo.Controls
 
 Item {
     id: glacierRoller
