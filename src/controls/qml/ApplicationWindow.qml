@@ -64,7 +64,7 @@ NemoWindow {
     function _isSideBySideMainMenuVisible() {
         // When the main menu is shown as a persistent side panel (visible but not full-screen),
         // navigation switches the content page while keeping the side menu visible.
-        return mainMenuArea.width > 0 && mainMenuArea.width < contentArea.width
+        return mainMenuPanel.besideStack && mainMenuPanel.width < contentArea.width
     }
 
     // StackView destroys only the pages that it creates itself.
@@ -351,61 +351,44 @@ NemoWindow {
                     }
                 }
 
-                Loader{
-                    id: mainMenuArea
-                    clip: true
-                    visible: width != 0
-                    width: if(sourceComponent === null) {
-                               return 0
-                           } else if (applicationWindow.isUiPortrait) {
-                               if (stackView.depth > 1) {
-                                   return 0
-                               }
-                               if (applicationWindow._rootItem && stackView.currentItem && stackView.currentItem !== applicationWindow._rootItem) {
-                                   return 0
-                               }
-                               return parent.width
-                           } else {
-                               return applicationWindow.mainMenuWidth
-                           }
+                // In portrait the main menu covers the root page and is its child, so both move together when a page
+                // is pushed or popped. In landscape it is a panel beside the stack.
+                Rectangle {
+                    id: mainMenuPanel
 
-                    anchors{
-                        top: applicationWindow.isUiPortrait ? toolBar.bottom : parent.top
-                        bottom: parent.bottom
-                        left: applicationWindow.isUiPortrait ? parent.left : toolBar.right
+                    readonly property bool hasMenu: mainMenuArea.sourceComponent !== null
+                    readonly property bool besideStack: hasMenu && !applicationWindow.isUiPortrait
+                    readonly property bool onRootPage: !besideStack && applicationWindow._rootItem !== null
+
+                    parent: onRootPage ? applicationWindow._rootItem : contentArea
+                    visible: hasMenu && (onRootPage || besideStack || stackView.depth <= 1)
+                    color: applicationWindow.color
+
+                    x: applicationWindow.isUiPortrait ? 0 : toolBar.x + toolBar.width
+                    y: applicationWindow.isUiPortrait && !onRootPage ? toolBar.y + toolBar.height : 0
+                    width: besideStack ? applicationWindow.mainMenuWidth : parent ? parent.width : 0
+                    height: parent ? parent.height - y : 0
+
+                    // Items of the root page below the menu get no clicks
+                    MouseArea {
+                        anchors.fill: parent
                     }
 
-                    onLoaded: {
-                        if (item && width > 0) {
-                            item.forceActiveFocus()
-                        }
-                    }
+                    Loader {
+                        id: mainMenuArea
+                        anchors.fill: parent
+                        clip: true
 
-                    onWidthChanged: {
-                        if (item && width > 0 && stackView.depth <= 1) {
-                            item.forceActiveFocus()
-                        }
-                    }
-
-                    function recalcMainMenuWidth() {
-                        if(sourceComponent === null) {
-                            return 0
-                        } else if (applicationWindow.isUiPortrait) {
-                            if(stackView.depth <= 1) {
-                                return parent.width
-                            } else {
-                                return 0
+                        function focusMenu() {
+                            if (item && visible && stackView.depth <= 1) {
+                                item.forceActiveFocus()
                             }
-                        } else {
-                            return Theme.itemWidthExtraLarge
                         }
-                    }
 
-                    Connections{
-                        target: applicationWindow
-                        function onIsUiPortraitChanged() {
-                            mainMenuArea.recalcMainMenuWidth()
-                        }
+                        onLoaded: focusMenu()
+                        // The stack gives the focus to the root page after it shows the page
+                        onVisibleChanged: Qt.callLater(focusMenu)
+                        onWidthChanged: focusMenu()
                     }
                 }
 
@@ -509,9 +492,10 @@ NemoWindow {
 
                 StackView {
                     id: stackView
-                    anchors.top: mainMenuArea.top
+                    anchors.top: applicationWindow.isUiPortrait ? toolBar.bottom : parent.top
                     anchors.right: parent.right
-                    anchors.left: mainMenuArea.right
+                    anchors.left: applicationWindow.isUiPortrait ? parent.left : toolBar.right
+                    anchors.leftMargin: mainMenuPanel.besideStack ? applicationWindow.mainMenuWidth : 0
                     anchors.bottom: parent.bottom
 
                     property real panelSize: 0
