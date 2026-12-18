@@ -22,7 +22,6 @@
 #define NEMOWINDOW_H
 
 #include "editfilter.h"
-#include <QPointF>
 #include <QQuickWindow>
 
 class NemoWindow : public QQuickWindow {
@@ -46,9 +45,6 @@ public:
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
-    void mousePressEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent* event) override;
-    void mouseMoveEvent(QMouseEvent* event) override;
 
 signals:
     void orientationChanged(Qt::ScreenOrientation orientation);
@@ -58,29 +54,10 @@ signals:
     void backGestureThresholdChanged();
     void backGestureEdgeChanged();
 
-private slots:
-    void touchEventHandler(QEvent* event);
-
 private:
-    enum class GestureInput {
-        None,
-        Mouse,
-        Touch
-    };
-
-    void beginBackGesture(GestureInput input, const QPointF& pos);
-    void updateBackGesture(const QPointF& pos);
-    void finishBackGesture(const QPointF& pos);
-    void cancelBackGesture();
-    bool isWithinBackGestureEdge(const QPointF& pos) const;
-    bool hasReachedBackGestureDistance(const QPointF& pos) const;
-
     EditFilter* m_filter;
     QScreen* m_screen;
 
-    GestureInput m_gestureInput;
-    bool m_gestureTriggered;
-    QPointF m_gestureStartPos;
     bool m_allowExtendedEvents;
     qreal m_backGestureThreshold;
     Qt::Edge m_backGestureEdge;

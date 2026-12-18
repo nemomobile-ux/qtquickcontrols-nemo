@@ -36,10 +36,6 @@ EditFilter::EditFilter(QObject* parent)
 
 bool EditFilter::eventFilter(QObject* obj, QEvent* event)
 {
-    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::TouchEnd) {
-        emit touchEvent(event);
-    }
-
     if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::TouchBegin) {
         m_pressPosition = static_cast<QPointerEvent*>(event)->points().first().position();
     }

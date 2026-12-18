@@ -30,9 +30,6 @@ class EditFilter : public QObject {
 public:
     explicit EditFilter(QObject* parent = 0);
 
-signals:
-    void touchEvent(QEvent* event);
-
 protected:
     bool eventFilter(QObject* obj, QEvent* event);
 
