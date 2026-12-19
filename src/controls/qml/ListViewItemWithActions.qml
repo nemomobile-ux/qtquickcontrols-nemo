@@ -54,7 +54,8 @@ Item {
 
             sourceSize.width: width
             sourceSize.height: height
-            source: (listViewItemWithActions.icon != "") ? listViewItemWithActions.icon : (listViewItemWithActions.iconVisible ? "images/listview-icon-template-s.svg" : "")
+            source: (listViewItemWithActions.icon != "") ? listViewItemWithActions.icon
+                    : (listViewItemWithActions.iconVisible ? "qrc:///images/listview-icon-template-s.svg" : "")
             fillMode: Image.PreserveAspectFit
         }
     }
