@@ -18,14 +18,23 @@
  */
 
 #include "ut_qmlerrorstackpage.h"
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
 #include <QtTest/QtTest>
-#include <qmltest.h>
 
 void Ut_QmlErrorStackPage::checkWarning()
 {
-    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlErrorStackPage/test.qml");
-    QEXPECT_FAIL("", "pageStack and applicationWindow are undefined outside an ApplicationWindow", Continue);
-    QCOMPARE(test->warnings(), 0);
+    // The root of test.qml is a window, which QQuickView of QmlTest can't show
+    QQmlApplicationEngine engine;
+    engine.addImportPath(QString(BUILD_DIR));
+    QSignalSpy warnings(&engine, &QQmlEngine::warnings);
+    engine.load(QUrl::fromLocalFile(QString(SOURCE_DIR) + "/tests/ut_qmlErrorStackPage/test.qml"));
+    QCOMPARE(engine.rootObjects().size(), 1);
+    QQuickWindow* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    QVERIFY(window);
+    window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QCOMPARE(warnings.count(), 0);
 }
 
 QTEST_MAIN(Ut_QmlErrorStackPage)
