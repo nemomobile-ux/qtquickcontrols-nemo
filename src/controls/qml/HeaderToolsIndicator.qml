@@ -28,7 +28,7 @@ Rectangle{
     color: Theme.accentColor
 
     property bool started: false
-    property var stackView
+    property StackView stackView
 
     SequentialAnimation {
         id: indicateToolsAnimation
