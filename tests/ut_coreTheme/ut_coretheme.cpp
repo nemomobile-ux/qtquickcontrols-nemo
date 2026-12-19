@@ -34,6 +34,13 @@ QVariant MDConfItem::value() const
     return key() == "/nemo/apps/libglacier/themePath" ? QVariant(configuredTheme) : QVariant();
 }
 
+// The screen density that dconf returns: 254 dots per inch are 10 pixels per millimeter. The other keys have their
+// default, so the values of the machine that runs the test don't matter.
+QVariant MDConfItem::value(const QVariant& def) const
+{
+    return key() == "/lipstick/screen/primary/physicalDotsPerInch" ? QVariant(254) : def;
+}
+
 void Ut_CoreTheme::loadTheme()
 {
     Theme* theme = new Theme();
@@ -80,8 +87,8 @@ void Ut_CoreTheme::checkThemeValues()
     QCOMPARE(21, theme->fontSizeTiny());
     QCOMPARE(22, theme->fontWeightLarge());
     QCOMPARE(23, theme->fontWeightMedium());
-    QEXPECT_FAIL("", "The font file AwesomeFont does not exist, so Theme leaves fontPath empty", Continue);
-    QCOMPARE("AwesomeFont", theme->fontPath());
+    // The font file AwesomeFont does not exist, so the theme keeps its font
+    QCOMPARE(theme->fontPath(), QString());
     QCOMPARE("#000000", theme->accentColor());
     QCOMPARE("#111111", theme->fillColor());
     QCOMPARE("#222222", theme->fillDarkColor());
@@ -89,9 +96,24 @@ void Ut_CoreTheme::checkThemeValues()
     QCOMPARE("#444444", theme->backgroundColor());
     QCOMPARE("#555555", theme->backgroundAccentColor());
     QCOMPARE(1, theme->dpScaleFactor());
-    QEXPECT_FAIL("", "Without physicalDotsPerInch in dconf the factor is 1 / 25.4, not 1", Continue);
-    QCOMPARE(1, theme->mmScaleFactor());
+    QCOMPARE(10, theme->mmScaleFactor());
     delete (theme);
+}
+
+void Ut_CoreTheme::fontPathOfExistingFile()
+{
+    QTemporaryDir dir;
+    QFile font(dir.filePath("font.ttf"));
+    QVERIFY(font.open(QIODevice::WriteOnly));
+    font.close();
+    QFile file(dir.filePath("font.json"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(QJsonDocument(QJsonObject { { "fontPath", font.fileName() } }).toJson());
+    file.close();
+
+    Theme theme;
+    QCOMPARE(theme.loadTheme(file.fileName()), true);
+    QCOMPARE(theme.fontPath(), font.fileName());
 }
 
 // The demo theme of the examples (Buttons page) must define every value of the default theme; a missing key

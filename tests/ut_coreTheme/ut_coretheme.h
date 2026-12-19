@@ -28,6 +28,7 @@ private slots:
     void loadTheme();
     void loadThemeFail();
     void checkThemeValues();
+    void fontPathOfExistingFile();
     void exampleThemeHasAllKeys();
     void themeChangeNotifies();
     void defaultsForMissingKeys();
