@@ -149,5 +149,16 @@ Item {
             dialog.selectedIndex = 1
             compare(acceptButton(dialog).enabled, true)
         }
+
+        // The custom dialog slides up from the bottom instead of appearing at once, and fills the page in the end
+        function test_customDialogSlidesIn() {
+            const dialog = createTemporaryObject(customComponent, root)
+            compare(dialog.y, root.height)
+            dialog.open()
+            verify(dialog.y > 0)
+            tryCompare(dialog, "y", 0)
+            compare(dialog.width, root.width)
+            compare(dialog.height, root.height)
+        }
     }
 }

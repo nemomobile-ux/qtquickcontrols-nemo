@@ -5,7 +5,8 @@ import Nemo.Controls
 
 Item {
     id: shell
-    anchors.fill: parent
+    width: parent ? parent.width : 0
+    height: parent ? parent.height : 0
     visible: false
     signal accepted()
     signal canceled()
@@ -41,9 +42,11 @@ Item {
         shell.visible = false
     }
 
-    // Keeps taps away from the page below
+    // Keeps taps away from the page below, also while the dialog slides in
     MouseArea {
-        anchors.fill: parent
+        y: -shell.y
+        width: parent.width
+        height: parent.height
     }
 
     Rectangle {
