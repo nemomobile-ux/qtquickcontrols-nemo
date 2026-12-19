@@ -156,6 +156,10 @@ ApplicationWindow {
             page: "content/ColorsPage.qml"
         }
         ListElement {
+            title: qsTr("Sizes")
+            page: "content/SizesPage.qml"
+        }
+        ListElement {
             title: qsTr("Broken page")
             page: "content/BrokenPage.qml"
         }
