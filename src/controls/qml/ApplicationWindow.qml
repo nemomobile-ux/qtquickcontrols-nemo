@@ -193,7 +193,8 @@ NemoWindow {
 
     function updateOrientation()
     {
-        if (!stackView.stackInitialized) {
+        // A page that needs another orientation turns after it has slid in, not during the slide
+        if (!stackView.stackInitialized || stackView.busy) {
             return
         }
         if (isOrientationAllowed(_screenOrientation)) {
@@ -556,6 +557,9 @@ NemoWindow {
 
                     //update orientation constraints when a Page is pushed/popped
                     onCurrentItemChanged: {
+                        applicationWindow.updateOrientation()
+                    }
+                    onBusyChanged: {
                         applicationWindow.updateOrientation()
                     }
 

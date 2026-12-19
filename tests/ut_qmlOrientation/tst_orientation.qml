@@ -135,6 +135,21 @@ TestCase {
         tryVerify(function() { return upDirection(window) === "right" }, 2000)
     }
 
+    // The page slides in first and turns after that; a fade and a slide at the same time look jerky
+    function test_turnsAfterSlide() {
+        var window = createWindow()
+        var busyWhileTurning = []
+        window.pageStack.orientationTransitionRunningChanged.connect(function() {
+            if (window.pageStack.orientationTransitionRunning) {
+                busyWhileTurning.push(window.pageStack.busy)
+            }
+        })
+        window.pageStack.push(landscapePageComponent)
+        verify(window.pageStack.busy)
+        tryVerify(function() { return upDirection(window) === "left" }, 3000)
+        compare(busyWhileTurning, [false])
+    }
+
     // Applications change their pages when isUiPortrait changes, so it must not change back and forth
     function test_rotatesOnce() {
         var window = createWindow()
