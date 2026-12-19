@@ -43,6 +43,9 @@ NemoPage {
 
     property int status: pageStack ? StackView.status : StackView.Inactive
     property variant headerTools
+    // false hides the header, and in landscape the main menu, while this page is shown: the page gets the whole
+    // window, for example for a picture or a screen test
+    property bool headerShown: true
 
     //Children of "page" will be automatically reparented to "content"
     default  property alias __content: content.data

@@ -53,6 +53,48 @@ TestCase {
         }
     }
 
+    Component {
+        id: fullscreenPageComponent
+        Page {
+            headerShown: false
+        }
+    }
+
+    // A page with headerShown false gets the whole window; the header and the main menu come back with the
+    // previous page
+    function test_pageHidesHeader_data() {
+        return [
+            {tag: "portrait", width: 400, height: 600},
+            {tag: "landscape", width: 600, height: 400}
+        ]
+    }
+
+    function test_pageHidesHeader(data) {
+        var window = createWindow(menuWindowComponent, data.width, data.height)
+        var header = window.header
+        var firstPage = window.pageStack.currentItem
+        var page = window.pageStack.push(fullscreenPageComponent)
+        tryCompare(window.pageStack, "busy", false)
+
+        verify(!header.visible)
+        verify(!window.menu.visible || !window._isSideBySideMainMenuVisible())
+        compare(page.mapToItem(null, 0, 0), Qt.point(0, 0))
+        compare(page.width, data.width)
+        compare(page.height, data.height)
+
+        page.headerShown = true
+        verify(header.visible)
+        verify(page.width * page.height < data.width * data.height)
+
+        page.headerShown = false
+        window.pageStack.pop()
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.currentItem, firstPage)
+        verify(header.visible)
+        verify(window.menu.visible)
+        window.destroy()
+    }
+
     function createWindow(component, width, height) {
         var window = component.createObject(null, {width: width, height: height, visible: true})
         verify(!!window, "Object exists")

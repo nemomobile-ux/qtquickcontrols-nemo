@@ -61,10 +61,14 @@ NemoWindow {
         pageStack.pop()
     }
 
+    // The current page can hide the header and the main menu (Page.headerShown)
+    readonly property bool _headerShown: !stackView._isCurrentItemNemoPage()
+                                         || stackView.currentItem.headerShown !== false
+
     function _isSideBySideMainMenuVisible() {
         // When the main menu is shown as a persistent side panel (visible but not full-screen),
         // navigation switches the content page while keeping the side menu visible.
-        return mainMenuPanel.besideStack && mainMenuPanel.width < contentArea.width
+        return mainMenuPanel.besideStack && _headerShown && mainMenuPanel.width < contentArea.width
     }
 
     // StackView destroys only the pages that it creates itself.
@@ -361,7 +365,7 @@ NemoWindow {
                     readonly property bool onRootPage: !besideStack && applicationWindow._rootItem !== null
 
                     parent: onRootPage ? applicationWindow._rootItem : contentArea
-                    visible: hasMenu && (onRootPage || besideStack || stackView.depth <= 1)
+                    visible: hasMenu && applicationWindow._headerShown && (onRootPage || besideStack || stackView.depth <= 1)
                     color: applicationWindow.color
 
                     x: applicationWindow.isUiPortrait ? 0 : toolBar.x + toolBar.width
@@ -492,10 +496,10 @@ NemoWindow {
 
                 StackView {
                     id: stackView
-                    anchors.top: applicationWindow.isUiPortrait ? toolBar.bottom : parent.top
+                    anchors.top: applicationWindow.isUiPortrait && toolBar.visible ? toolBar.bottom : parent.top
                     anchors.right: parent.right
-                    anchors.left: applicationWindow.isUiPortrait ? parent.left : toolBar.right
-                    anchors.leftMargin: mainMenuPanel.besideStack ? applicationWindow.mainMenuWidth : 0
+                    anchors.left: applicationWindow.isUiPortrait || !toolBar.visible ? parent.left : toolBar.right
+                    anchors.leftMargin: mainMenuPanel.visible && mainMenuPanel.besideStack ? applicationWindow.mainMenuWidth : 0
                     anchors.bottom: parent.bottom
 
                     property real panelSize: 0
@@ -591,6 +595,7 @@ NemoWindow {
 
                 Header {
                     id: toolBar
+                    visible: applicationWindow._headerShown
                     stackView: applicationWindow.pageStack
                     appWindow: applicationWindow
                 }
