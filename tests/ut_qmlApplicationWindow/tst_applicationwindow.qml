@@ -95,6 +95,30 @@ TestCase {
         window.destroy()
     }
 
+    Component {
+        id: backButtonWindowComponent
+        ApplicationWindow {
+            property alias layout: layout
+            initialPage: Page {
+                headerTools: HeaderToolsLayout {
+                    id: layout
+                    showBackButton: true
+                }
+            }
+        }
+    }
+
+    Component {
+        id: backButtonPageComponent
+        Page {
+            property alias layout: layout
+            headerTools: HeaderToolsLayout {
+                id: layout
+                showBackButton: true
+            }
+        }
+    }
+
     function createWindow(component, width, height) {
         var window = component.createObject(null, {width: width, height: height, visible: true})
         verify(!!window, "Object exists")
@@ -373,5 +397,16 @@ TestCase {
         keyClick(Qt.Key_Left)
         compare(goBackSpy.count, data.goBackCount)
         goBackSpy.target = null
+    }
+
+    // The back button shows only above the first page, also on pages of the app's own components, where the id
+    // applicationWindow of ApplicationWindow.qml is not visible. The back button is the first child of the layout.
+    function test_backButton() {
+        var window = createWindow(backButtonWindowComponent, 400, 600)
+        compare(window.layout.children[0].visible, false)
+        var page = window.pageStack.push(backButtonPageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        tryCompare(page.layout.children[0], "visible", true)
+        window.destroy()
     }
 }
