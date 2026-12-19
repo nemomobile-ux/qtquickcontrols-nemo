@@ -18,15 +18,31 @@
  */
 
 #include "ut_imageprovider.h"
-#include <QTemporaryDir>
+#include <MDConfItem>
 #include <QtTest/QtTest>
 #include <nemoimageprovider.h>
 
+// dconf of the machine that runs the test doesn't matter: the theme is always glacier
+QVariant MDConfItem::value(const QVariant& def) const
+{
+    return def;
+}
+
+// The provider reads the theme from M_THEME_DIR: a glacier theme with one icon, "file"
 void Ut_ImageProvider::initTestCase()
 {
-    if (!QFile::exists("/usr/share/themes/glacier/index.theme")) {
-        QSKIP("The provider reads the installed glacier theme (nemo-theme-glacier), which is missing");
-    }
+    QVERIFY(m_themeDir.isValid());
+    const QString themePath = m_themeDir.path() + "/glacier";
+    const QString iconsPath = themePath + "/meegotouch/icons";
+    QVERIFY(QDir().mkpath(iconsPath));
+    QFile index(themePath + "/index.theme");
+    QVERIFY(index.open(QIODevice::WriteOnly));
+    index.write("[X-MeeGoTouch-Metatheme]\nName=glacier\n");
+    index.close();
+    QImage icon(64, 64, QImage::Format_ARGB32);
+    icon.fill(Qt::white);
+    QVERIFY(icon.save(iconsPath + "/file.png"));
+    qputenv("M_THEME_DIR", m_themeDir.path().toUtf8());
 }
 
 void Ut_ImageProvider::getImage()
