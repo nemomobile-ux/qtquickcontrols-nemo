@@ -2,12 +2,18 @@
 #define UT_QMLACTIONBUTTON_H
 
 #include <QObject>
+#include <QTemporaryDir>
 
 class Ut_QmlListViewItemWithActions : public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase();
     void checkWarning();
     void hiddenActionsTakeNoClicks();
+    void themeIconColorized();
+
+private:
+    QTemporaryDir m_themeDir;
 };
 
 #endif
