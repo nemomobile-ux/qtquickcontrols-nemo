@@ -21,6 +21,7 @@
 #define UT_IMAGEPROVIDER_H
 
 #include <QObject>
+#include <QTemporaryDir>
 
 class Ut_ImageProvider : public QObject {
     Q_OBJECT
@@ -36,6 +37,9 @@ private slots:
     void getPximapBySize();
     void getHicolorPngIcon();
     void getImageInTwoColors();
+
+private:
+    QTemporaryDir m_themeDir;
 };
 
 #endif // UT_IMAGEPROVIDER_H

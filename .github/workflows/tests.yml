@@ -12,7 +12,7 @@ jobs:
       package: qtquickcontrols-nemo
       # ctest starts the QML tests through xvfb-run (tests/CMakeLists.txt); they still run offscreen.
       # cmake(Qt6QuickTest) builds the Qt Quick Test cases; without it they are skipped.
-      # The image://theme icons (DatePicker, HeaderToolsLayout, ut_imageprovider) come from the glacier theme.
+      # The image://theme icons (DatePicker, HeaderToolsLayout) come from the glacier theme.
       extra-packages: xvfb-run nemo-theme-glacier cmake(Qt6QuickTest)
       plain: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
