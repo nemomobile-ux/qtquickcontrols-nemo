@@ -21,6 +21,7 @@
 import QtQuick
 import QtQuick.Controls
 
+import Nemo
 import Nemo.Controls
 
 Page {
@@ -34,14 +35,17 @@ Page {
         title: qsTr("Live Coding Arena")
     }
 
+    // Shows the example snippet
+    Component.onCompleted: btn.clicked()
+
     SplitView {
         anchors.fill: parent
+        orientation: root.isPortrait ? Qt.Vertical : Qt.Horizontal
 
         //If we don't wrap ColumnLayout in an Item, the split view doesn't work :/
         Item {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: parent.width / 3
+            SplitView.preferredWidth: root.width / 2
+            SplitView.preferredHeight: root.height / 2
 
             Button {
                 id: btn
@@ -82,6 +86,25 @@ Page {
                 anchors.bottom: errorBox.top
                 wrapMode: TextEdit.Wrap
                 textFormat: Text.PlainText
+                color: Theme.textColor
+                selectionColor: Theme.accentColor
+                selectedTextColor: Theme.textColorOn(Theme.accentColor)
+                font.pixelSize: Theme.fontSizeSmall
+                // Not every style draws one, and the default one is white
+                background: Rectangle {
+                    color: Theme.backgroundColor
+                    border.color: Theme.fillDarkColor
+                }
+                text: "import QtQuick\n"
+                      + "import Nemo.Controls\n\n"
+                      + "Item {\n"
+                      + "    anchors.fill: parent\n\n"
+                      + "    Button {\n"
+                      + "        anchors.centerIn: parent\n"
+                      + "        text: \"Click me\"\n"
+                      + "        onClicked: text = \"Clicked\"\n"
+                      + "    }\n"
+                      + "}\n"
 
                 property bool qmlError: false
                 property int oldCursorPosition: 0
@@ -125,14 +148,14 @@ Page {
                 }
 
                 Rectangle {
-                    color: "lightgray"
+                    color: Theme.fillDarkColor
                     radius: 5
                     width: lineTxt.width + 20
                     height: lineTxt.height + 20
                     anchors.bottom: parent.bottom
                     anchors.right: parent.right
                     anchors.margins: 10
-                    Text {
+                    Label {
                         id: lineTxt
                         anchors.centerIn: parent
 
@@ -143,7 +166,7 @@ Page {
 
             Rectangle {
                 id: errorBox
-                color: "lightgray"
+                color: Theme.fillDarkColor
                 radius: 10
                 height: 100
                 anchors.bottom: parent.bottom
@@ -158,7 +181,7 @@ Page {
                     flickableDirection: Flickable.VerticalFlick
                     clip: true
 
-                    Text {
+                    Label {
                         id: errorTxt
                         width: flickTxt.width
                         wrapMode: Text.Wrap
@@ -169,8 +192,6 @@ Page {
 
         Item {
             id: compItem
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
         }
     }
 }
