@@ -46,6 +46,7 @@ set(QML
     qml/ScrollDecorator.qml
     qml/Slider.qml
     qml/Spinner.qml
+    qml/TextArea.qml
     qml/TextField.qml
     qml/TabBar.qml
     qml/TabButton.qml
