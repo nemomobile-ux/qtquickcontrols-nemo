@@ -26,3 +26,4 @@ ProgressBar 2.0 ProgressBar.qml
 ActionButton 2.0 ActionButton.qml
 NemoIcon 2.0 NemoIcon.qml
 TabButton 2.0 TabButton.qml
+TabBar 2.0 TabBar.qml
