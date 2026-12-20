@@ -75,6 +75,7 @@ Page {
         anchors.centerIn: parent
 
         TextField {
+            id: textInput
             anchors.margins: Theme.itemSpacingLarge
             placeholderText: qsTr("Text input")
         }
@@ -95,6 +96,11 @@ Page {
             anchors.margins: Theme.itemSpacingLarge
             placeholderText: qsTr("URL input")
             inputMethodHints: Qt.ImhUrlCharactersOnly
+        }
+
+        TextArea {
+            width: textInput.width
+            placeholderText: qsTr("Text area: long text wraps to the next line")
         }
 
         TextField {
