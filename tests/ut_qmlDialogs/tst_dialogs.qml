@@ -47,6 +47,11 @@ Item {
         }
     }
 
+    Component {
+        id: spyComponent
+        SignalSpy {}
+    }
+
     TestCase {
         name: "Dialogs"
         when: windowShown
@@ -77,6 +82,7 @@ Item {
                                                  {headingText: heading, subLabelText: heading + " " + heading,
                                                   acceptText: "Delete everything that I have selected now"})
             dialog.open()
+            tryCompare(dialog, "y", 0)
             waitForRendering(dialog)
             const buttonTop = root.height - Theme.itemHeightLarge
             let lastBottom = 0
@@ -150,15 +156,95 @@ Item {
             compare(acceptButton(dialog).enabled, true)
         }
 
-        // The custom dialog slides up from the bottom instead of appearing at once, and fills the page in the end
-        function test_customDialogSlidesIn() {
-            const dialog = createTemporaryObject(customComponent, root)
+        // The dialog slides up from the bottom instead of appearing at once, and fills the page in the end
+        function test_slidesIn_data() { return dialogs_data() }
+
+        function test_slidesIn(data) {
+            const dialog = createTemporaryObject(data.component, root)
             compare(dialog.y, root.height)
             dialog.open()
             verify(dialog.y > 0)
             tryCompare(dialog, "y", 0)
             compare(dialog.width, root.width)
             compare(dialog.height, root.height)
+        }
+
+        // The button at the bottom left of the dialog
+        function cancelButton(dialog) {
+            return dialog.childAt(Theme.itemSpacingSmall + 5, dialog.height - Theme.itemSpacingSmall - 5)
+        }
+
+        function closeButtons_data() {
+            return [
+                {tag: "Dialog accept", component: simpleComponent, button: "accept", signal: "accepted"},
+                {tag: "QueryDialog accept", component: queryComponent, button: "accept", signal: "accepted"},
+                {tag: "QueryDialog cancel", component: queryComponent, button: "cancel", signal: "canceled"},
+                {tag: "CustomDialog accept", component: customComponent, button: "accept", signal: "accepted"},
+                {tag: "CustomDialog cancel", component: customComponent, button: "cancel", signal: "canceled"},
+                {tag: "SelectionDialog accept", component: selectionComponent, button: "accept", signal: "accepted"},
+                {tag: "SelectionDialog cancel", component: selectionComponent, button: "cancel", signal: "canceled"}
+            ]
+        }
+
+        function test_slidesOut_data() { return closeButtons_data() }
+
+        // A button closes the dialog with a slide down. The signal comes at once and only once: taps on the dialog
+        // and on the page below do nothing while it slides.
+        function test_slidesOut(data) {
+            // Ok of the selection dialog needs a choice
+            const properties = data.component === selectionComponent ? {selectedIndex: 0} : {}
+            const dialog = createTemporaryObject(data.component, root, properties)
+            const spy = createTemporaryObject(spyComponent, root, {target: dialog, signalName: data.signal})
+            dialog.open()
+            tryCompare(dialog, "y", 0)
+            const button = data.button === "accept" ? acceptButton(dialog) : cancelButton(dialog)
+            mouseClick(button)
+            compare(spy.count, 1)
+            verify(dialog.visible)
+            // A second tap before the button moves out of the window
+            mouseClick(button)
+            wait(50)
+            verify(dialog.visible)
+            verify(dialog.y > 0)
+            verify(dialog.y < dialog.height)
+            page.clickCount = 0
+            mouseClick(root, root.width / 2, 5)
+            compare(spy.count, 1)
+            compare(page.clickCount, 0)
+            tryCompare(dialog, "visible", false)
+            compare(dialog.y, dialog.height)
+            compare(spy.count, 1)
+            mouseClick(root, root.width / 2, 5)
+            compare(page.clickCount, 1)
+        }
+
+        function test_reopenWhileClosing_data() { return dialogs_data() }
+
+        // open() during the slide down brings the dialog back up
+        function test_reopenWhileClosing(data) {
+            const dialog = createTemporaryObject(data.component, root)
+            dialog.open()
+            tryCompare(dialog, "y", 0)
+            dialog.close()
+            wait(50)
+            dialog.open()
+            tryCompare(dialog, "y", 0)
+            wait(300)
+            verify(dialog.visible)
+        }
+
+        function test_closeRightAfterOpen_data() { return dialogs_data() }
+
+        // A dialog closed before it moved does not stay open as an invisible tap blocker
+        function test_closeRightAfterOpen(data) {
+            const dialog = createTemporaryObject(data.component, root)
+            dialog.open()
+            dialog.close()
+            dialog.close()
+            tryCompare(dialog, "visible", false)
+            page.clickCount = 0
+            mouseClick(root, root.width / 2, 5)
+            compare(page.clickCount, 1)
         }
     }
 }

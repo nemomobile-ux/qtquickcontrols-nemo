@@ -21,11 +21,26 @@ Item {
 
     property real bgOpacity: 1;
 
-    y: visible ? 0 : parent.height
+    // True while the dialog slides down after close()
+    property bool closing: false
+
+    y: visible && !closing ? 0 : height
 
     Behavior on y {
         NumberAnimation {
             duration: 200
+        }
+    }
+
+    onYChanged: {
+        if (closing && y >= height) {
+            visible = false
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible) {
+            closing = false
         }
     }
 
@@ -35,16 +50,25 @@ Item {
     property bool inline: true
 
     function open(){
+        shell.closing = false
         shell.visible = true
     }
 
     function close(){
-        shell.visible = false
+        if (!shell.visible) {
+            return
+        }
+        shell.closing = true
+        // Nothing to slide when the dialog has not moved up yet
+        if (shell.y >= shell.height) {
+            shell.visible = false
+        }
     }
 
-    // Keeps taps away from the page below, also while the dialog slides in
+    // Keeps taps away from the page below, also while the dialog slides; away from the buttons while it closes
     MouseArea {
         y: -shell.y
+        z: shell.closing ? 1 : 0
         width: parent.width
         height: parent.height
     }

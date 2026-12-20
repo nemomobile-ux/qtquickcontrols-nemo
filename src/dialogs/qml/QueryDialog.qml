@@ -4,7 +4,6 @@ import Nemo.Controls
 
 Item {
     id: shell
-    anchors.fill: parent
     visible: false
     signal accepted()
     signal canceled()
@@ -16,22 +15,58 @@ Item {
 
     property real bgOpacity: 1;
 
+    // True while the dialog slides down after close()
+    property bool closing: false
+
+    width: parent ? parent.width : 0
+    height: parent ? parent.height : 0
+    y: visible && !closing ? 0 : height
+
+    Behavior on y {
+        NumberAnimation {
+            duration: 200
+        }
+    }
+
+    onYChanged: {
+        if (closing && y >= height) {
+            visible = false
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible) {
+            closing = false
+        }
+    }
+
     z: 999
 
     property string icon: ""
     property bool inline: true
 
     function open(){
+        shell.closing = false
         shell.visible = true
     }
 
     function close(){
-        shell.visible = false
+        if (!shell.visible) {
+            return
+        }
+        shell.closing = true
+        // Nothing to slide when the dialog has not moved up yet
+        if (shell.y >= shell.height) {
+            shell.visible = false
+        }
     }
 
-    // Keeps taps away from the page below
+    // Keeps taps away from the page below, also while the dialog slides; away from the buttons while it closes
     MouseArea {
-        anchors.fill: parent
+        y: -shell.y
+        z: shell.closing ? 1 : 0
+        width: parent.width
+        height: parent.height
     }
 
     Rectangle {
