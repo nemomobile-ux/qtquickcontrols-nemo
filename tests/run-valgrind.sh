@@ -9,6 +9,8 @@ QML_IMPORT_PATH=$(realpath "$BUILD_DIR")
 export QML_IMPORT_PATH
 # Valgrind reports false errors in the machine code that PCRE generates for regular expressions
 export QT_ENABLE_REGEXP_JIT=0
+# ut_examplepages reads the example pages with XMLHttpRequest, as ctest allows it in the test's ENVIRONMENT
+export QML_XHR_ALLOW_FILE_READ=1
 for test in "$BUILD_DIR"/tests/ut_*/ut_*; do
     [ -x "$test" ] && [ -f "$test" ] || continue
     name=$(basename "$test")
