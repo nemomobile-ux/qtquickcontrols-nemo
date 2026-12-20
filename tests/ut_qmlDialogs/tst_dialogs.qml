@@ -31,6 +31,11 @@ Item {
     }
 
     Component {
+        id: oneButtonQueryComponent
+        QueryDialog { acceptText: "OK" }
+    }
+
+    Component {
         id: customComponent
         CustomDialog { acceptText: "OK"; cancelText: "Cancel" }
     }
@@ -154,6 +159,25 @@ Item {
             compare(acceptButton(dialog).enabled, false)
             dialog.selectedIndex = 1
             compare(acceptButton(dialog).enabled, true)
+        }
+
+        // A query dialog with only acceptText has one button over the whole width, not an empty cancel button
+        function test_queryDialogOneButton() {
+            const dialog = createTemporaryObject(oneButtonQueryComponent, root)
+            dialog.open()
+            tryCompare(dialog, "y", 0)
+            const left = dialog.childAt(Theme.itemSpacingSmall + 5, dialog.height - Theme.itemSpacingSmall - 5)
+            compare(left, acceptButton(dialog))
+            compare(left.text, "OK")
+        }
+
+        function test_queryDialogTwoButtons() {
+            const dialog = createTemporaryObject(queryComponent, root)
+            dialog.open()
+            tryCompare(dialog, "y", 0)
+            const left = dialog.childAt(Theme.itemSpacingSmall + 5, dialog.height - Theme.itemSpacingSmall - 5)
+            compare(left.text, "Cancel")
+            compare(acceptButton(dialog).text, "OK")
         }
 
         // The dialog slides up from the bottom instead of appearing at once, and fills the page in the end
