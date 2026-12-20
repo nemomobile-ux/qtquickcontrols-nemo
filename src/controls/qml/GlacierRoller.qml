@@ -138,6 +138,11 @@ Item {
 
     onCurrentIndexChanged: {
         view.currentIndex = currentIndex
+        // A closed roller does not follow currentIndex set while its items are created: move it there.
+        // An open one is moved by the finger.
+        if (!activated) {
+            view.positionViewAtIndex(currentIndex, PathView.Center)
+        }
     }
 
     onActivatedChanged: {
