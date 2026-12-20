@@ -51,8 +51,9 @@ Item {
         }
 
         rotation: isUiPortrait ? 0 : 90
-        visible: showBackButton && applicationWindow.pageStack.depth > 1
-                 && !(applicationWindow.hasOwnProperty("_isSideBySideMainMenuVisible") && applicationWindow._isSideBySideMainMenuVisible())
+        visible: showBackButton && header && header.stackView && header.stackView.depth > 1
+                 && !(header.appWindow && header.appWindow.hasOwnProperty("_isSideBySideMainMenuVisible")
+                      && header.appWindow._isSideBySideMainMenuVisible())
 
         Image {
             anchors.centerIn: parent
