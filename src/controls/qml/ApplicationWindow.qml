@@ -46,9 +46,11 @@ NemoWindow {
 
     // The content is rotated against the orientation that Qt's Wayland client reports (270 degrees for landscape). Report
     // the orientation it is drawn in: Maliit rotates the keyboard by the angle between it and the primary orientation.
+    // Not rotated, the content is drawn as the screen is: on a landscape screen too, where uiOrientation is portrait.
     contentOrientation: contentArea.rotation === 90 ? Qt.LandscapeOrientation
-                                                    : contentArea.rotation === 270 ? Qt.InvertedLandscapeOrientation
-                                                                                   : contentArea.uiOrientation
+                      : contentArea.rotation === 270 ? Qt.InvertedLandscapeOrientation
+                      : contentArea.rotation === 0 ? Screen.primaryOrientation
+                                                   : contentArea.uiOrientation
 
     property Item _rootItem: null
     property alias mainMenu: mainMenuArea.sourceComponent

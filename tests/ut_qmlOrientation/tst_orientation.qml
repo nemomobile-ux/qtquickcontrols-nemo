@@ -109,6 +109,8 @@ TestCase {
         wait(500)
         compare(upDirection(window), "top")
         compare(window.isUiPortrait, false)
+        // Maliit turns the keyboard by the angle between this and the screen: it must not turn it here
+        compare(window.contentOrientation, Qt.LandscapeOrientation)
     }
 
     function test_newPageKeepsOrientation() {
