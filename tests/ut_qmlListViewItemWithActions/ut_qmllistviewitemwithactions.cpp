@@ -22,6 +22,23 @@
 #include <QtTest/QtTest>
 #include <qmltest.h>
 
+// The theme image provider reads the theme from M_THEME_DIR: a glacier theme with one black icon
+void Ut_QmlListViewItemWithActions::initTestCase()
+{
+    QVERIFY(m_themeDir.isValid());
+    const QString themePath = m_themeDir.path() + "/glacier";
+    const QString iconsPath = themePath + "/fontawesome/icons";
+    QVERIFY(QDir().mkpath(iconsPath));
+    QFile index(themePath + "/index.theme");
+    QVERIFY(index.open(QIODevice::WriteOnly));
+    index.write("[X-MeeGoTouch-Metatheme]\nName=glacier\n");
+    index.close();
+    QImage icon(64, 64, QImage::Format_ARGB32);
+    icon.fill(Qt::black);
+    QVERIFY(icon.save(iconsPath + "/black.png"));
+    qputenv("M_THEME_DIR", m_themeDir.path().toUtf8());
+}
+
 void Ut_QmlListViewItemWithActions::checkWarning()
 {
     QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/test.qml");
@@ -45,6 +62,34 @@ void Ut_QmlListViewItemWithActions::hiddenActionsTakeNoClicks()
     QTest::qWait(400);
     QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(250, 50));
     QCOMPARE(root->property("actionClicks").toInt(), 1);
+    delete test;
+}
+
+// The color in the middle of the icon of the list item named itemName
+static QColor iconColor(QmlTest* test, const QString& itemName)
+{
+    QQuickItem* item = test->rootObject()->findChild<QQuickItem*>(itemName);
+    if (!item) {
+        return QColor();
+    }
+    const QList<QQuickItem*> children = item->findChildren<QQuickItem*>();
+    for (QQuickItem* child : children) {
+        if (QString(child->metaObject()->className()) == "QQuickLoader") {
+            const QPointF center = child->mapToScene(QPointF(child->width() / 2, child->height() / 2));
+            return test->grabWindow().pixelColor(center.toPoint());
+        }
+    }
+    return QColor();
+}
+
+void Ut_QmlListViewItemWithActions::themeIconColorized()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/icon.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QTest::qWait(200);
+    const QColor textColor = test->rootObject()->property("textColor").value<QColor>();
+    QCOMPARE(iconColor(test, "colorized"), textColor);
+    QCOMPARE(iconColor(test, "notColorized"), QColor(Qt::black));
     delete test;
 }
 

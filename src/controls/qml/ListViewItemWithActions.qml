@@ -54,8 +54,17 @@ Item {
 
             sourceSize.width: width
             sourceSize.height: height
-            source: (listViewItemWithActions.icon != "") ? listViewItemWithActions.icon
-                    : (listViewItemWithActions.iconVisible ? "qrc:///images/listview-icon-template-s.svg" : "")
+            source: {
+                if (listViewItemWithActions.icon === "") {
+                    return listViewItemWithActions.iconVisible ? "qrc:///images/listview-icon-template-s.svg" : ""
+                }
+                // The theme image provider paints the icon in the color after "?"
+                if (listViewItemWithActions.iconColorized
+                        && listViewItemWithActions.icon.startsWith("image://theme/")) {
+                    return listViewItemWithActions.icon + "?" + Theme.textColor
+                }
+                return listViewItemWithActions.icon
+            }
             fillMode: Image.PreserveAspectFit
         }
     }
