@@ -62,7 +62,7 @@ Page {
             id: themeButton
             property bool isGlacier: true
             readonly property string niceTheme: "/usr/share/themes/nemo.json"
-            readonly property string uglyTheme: "/usr/share/glacier-components/themes/glacier_orange.json"
+            readonly property string uglyTheme: "/usr/share/themes/glacier_orange.json"
             anchors.margins: 20
             text: isGlacier ? "Set Ugly Theme" : "Set Nice Theme"
             onClicked: {

@@ -56,7 +56,7 @@ install(FILES ${PUBLIC_HEADERS}
 install(FILES qmldir
     DESTINATION ${QT_INSTALL_QML}/Nemo/)
 
-install(FILES nemo.json
+install(FILES nemo.json themes/glacier_orange.json themes/glacier_purple.json themes/glacier_space.json
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/themes/)
 
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${PACKAGE}.pc
