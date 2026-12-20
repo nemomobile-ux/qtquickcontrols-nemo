@@ -136,6 +136,8 @@ Item {
 
     Button {
         id: cancel
+        // A dialog with only acceptText has no cancel button
+        visible: text !== ""
         width: (parent.width - Theme.itemSpacingSmall * 3) / 2
         height: Theme.itemHeightLarge
         anchors {
@@ -152,11 +154,11 @@ Item {
     }
     Button {
         id: accept
-        width: (parent.width - Theme.itemSpacingSmall * 3) / 2
+        width: cancel.visible ? (parent.width - Theme.itemSpacingSmall * 3) / 2 : parent.width - Theme.itemSpacingSmall * 2
         height: Theme.itemHeightLarge
         primary: true
         anchors {
-            left: cancel.right
+            left: cancel.visible ? cancel.right : parent.left
             bottom: parent.bottom
             leftMargin: Theme.itemSpacingSmall
             bottomMargin: Theme.itemSpacingSmall
