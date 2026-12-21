@@ -121,7 +121,7 @@ void Ut_CoreTheme::fontPathOfExistingFile()
 void Ut_CoreTheme::exampleThemeHasAllKeys()
 {
     QFile defaultFile(QString(SOURCE_DIR) + "/src/core/nemo.json");
-    QFile exampleFile(QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json");
+    QFile exampleFile(QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json");
     QVERIFY(defaultFile.open(QIODevice::ReadOnly));
     QVERIFY(exampleFile.open(QIODevice::ReadOnly));
     QJsonObject defaultTheme = QJsonDocument::fromJson(defaultFile.readAll()).object();
@@ -144,7 +144,7 @@ void Ut_CoreTheme::themeChangeNotifies()
     Theme* theme = new Theme();
     QSignalSpy spy(theme, &Theme::themeUpdated);
 
-    QCOMPARE(theme->loadTheme(QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json"), true);
+    QCOMPARE(theme->loadTheme(QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json"), true);
     QCOMPARE(spy.count(), 1);
     QCOMPARE(theme->accentColor(), QString("#e66e2a"));
 
@@ -191,7 +191,7 @@ void Ut_CoreTheme::loadInvalidTheme()
 
 void Ut_CoreTheme::configuredThemeAtStartup()
 {
-    configuredTheme = QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json";
+    configuredTheme = QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json";
     Theme theme;
     configuredTheme.clear();
     QCOMPARE(theme.accentColor(), QString("#e66e2a"));
@@ -237,7 +237,7 @@ void Ut_CoreTheme::colorToThemeFollowsTheme()
 {
     Theme theme;
     const QColor before = theme.colorToTheme(QColor("#0000ff"));
-    QVERIFY(theme.loadTheme(QString(SOURCE_DIR) + "/examples/touch/themes/glacier_orange.json"));
+    QVERIFY(theme.loadTheme(QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json"));
     QVERIFY(theme.colorToTheme(QColor("#0000ff")) != before);
     QCOMPARE(theme.colorToTheme(QColor("#e66e2a")).name(), QString("#e66e2a"));
 }

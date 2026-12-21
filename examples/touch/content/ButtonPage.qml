@@ -54,47 +54,162 @@ Page {
     }
     allowedOrientations: Qt.PortraitOrientation
 
-    Column {
-        spacing: 40
-        anchors.centerIn: parent
-
-        Button {
-            id: themeButton
-            property bool isGlacier: true
-            readonly property string niceTheme: "/usr/share/themes/nemo.json"
-            readonly property string uglyTheme: "/usr/share/glacier-components/themes/glacier_orange.json"
-            anchors.margins: 20
-            text: isGlacier ? "Set Ugly Theme" : "Set Nice Theme"
-            onClicked: {
-                const themeFile = themeButton.isGlacier ? themeButton.uglyTheme : themeButton.niceTheme
-                if (Theme.loadTheme(themeFile)) {
-                    themeError.text = ""
-                    themeButton.isGlacier = !themeButton.isGlacier
-                } else {
-                    themeError.text = qsTr("Can't load the theme %1").arg(themeFile)
-                }
-            }
-        }
-
-        Label {
-            id: themeError
-            width: themeButton.width
-            wrapMode: Text.Wrap
-            visible: text !== ""
-        }
-
-        Button {
-            anchors.margins: 20
-            enabled: false
-            text: "Disabled"
-        }
-
-        Button {
-            anchors.margins: 20
-            primary: true
-            text: "Go back"
-            onClicked: if (stackView) stackView.pop()
-        }
+    // Every kind of button, enabled and disabled, to compare them in each theme
+    ListModel {
+        id: variants
+        ListElement { name: "Normal"; primary: false; destructive: false; pressed: false; iconSource: ""; iconOnly: false }
+        ListElement { name: "With icon"; primary: false; destructive: false; pressed: false; iconSource: "image://theme/gear"; iconOnly: false }
+        ListElement { name: "Icon only"; primary: false; destructive: false; pressed: false; iconSource: "image://theme/gear"; iconOnly: true }
+        ListElement { name: "Pressed"; primary: false; destructive: false; pressed: true; iconSource: ""; iconOnly: false }
+        ListElement { name: "Primary"; primary: true; destructive: false; pressed: false; iconSource: ""; iconOnly: false }
+        ListElement { name: "Primary pressed"; primary: true; destructive: false; pressed: true; iconSource: ""; iconOnly: false }
+        ListElement { name: "Destructive"; primary: false; destructive: true; pressed: false; iconSource: ""; iconOnly: false }
+        ListElement { name: "Destructive pressed"; primary: false; destructive: true; pressed: true; iconSource: ""; iconOnly: false }
     }
 
+    Flickable {
+        anchors.fill: parent
+        contentHeight: content.height + Theme.itemSpacingLarge * 2
+        clip: true
+
+        Column {
+            id: content
+            x: Theme.itemSpacingLarge
+            y: Theme.itemSpacingLarge
+            width: parent.width - Theme.itemSpacingLarge * 2
+            spacing: Theme.itemSpacingMedium
+
+            Flow {
+                id: themeButtons
+                width: parent.width
+                spacing: Theme.itemSpacingSmall
+
+                Repeater {
+                    model: ["nemo", "glacier_orange", "glacier_purple", "glacier_space"]
+                    Button {
+                        readonly property string themeFile: "/usr/share/themes/" + modelData + ".json"
+                        text: modelData.replace("glacier_", "")
+                        primary: Theme.themePath === themeFile
+                        onClicked: {
+                            if (Theme.loadTheme(themeFile)) {
+                                themeError.text = ""
+                            } else {
+                                themeError.text = qsTr("Can't load the theme %1").arg(themeFile)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Label {
+                id: themeError
+                width: parent.width
+                wrapMode: Text.Wrap
+                visible: text !== ""
+            }
+
+            Repeater {
+                model: variants
+
+                Row {
+                    id: variantRow
+                    readonly property bool isPrimary: model.primary
+                    readonly property bool isDestructive: model.destructive
+                    readonly property bool isPressed: model.pressed
+                    readonly property string iconSource: model.iconSource
+                    readonly property bool iconOnly: model.iconOnly
+
+                    spacing: Theme.itemSpacingSmall
+
+                    Label {
+                        width: Theme.itemWidthSmall * 1.5
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: model.name
+                        elide: Text.ElideRight
+                    }
+
+                    Repeater {
+                        // The same button enabled and disabled
+                        model: [true, false]
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            enabled: modelData
+                            text: modelData ? qsTr("Enabled") : qsTr("Disabled")
+                            primary: variantRow.isPrimary
+                            destructive: variantRow.isDestructive
+                            // Shown pressed all the time; the others follow the finger
+                            down: variantRow.isPressed ? true : undefined
+                            icon.source: variantRow.iconSource
+                            display: variantRow.iconOnly ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
+                        }
+                    }
+                }
+            }
+
+            Label {
+                text: qsTr("Sizes and labels")
+            }
+
+            Button {
+                text: qsTr("Backgrounded")
+                backgrounded: true
+            }
+
+            Button {
+                width: parent.width
+                text: qsTr("Full width")
+                primary: true
+            }
+
+            // Two buttons sharing a row, as in a dialog
+            Row {
+                width: parent.width
+                spacing: Theme.itemSpacingSmall
+                Button {
+                    width: (parent.width - parent.spacing) / 2
+                    text: qsTr("Cancel")
+                }
+                Button {
+                    width: (parent.width - parent.spacing) / 2
+                    text: qsTr("Connect")
+                    primary: true
+                }
+            }
+
+            Button {
+                width: Theme.itemWidthLarge * 0.75
+                text: qsTr("A long label in a narrow button")
+            }
+
+            Button {
+                width: Theme.itemWidthLarge * 0.75
+                text: qsTr("A long label with an icon")
+                icon.source: "image://theme/gear"
+            }
+
+            Button {
+                text: qsTr("First\nSecond line is longer")
+            }
+
+            Row {
+                spacing: Theme.itemSpacingSmall
+                Button {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Theme.itemWidthSmall
+                    height: Theme.itemHeightExtraSmall
+                    text: qsTr("Small")
+                }
+                Button {
+                    height: Theme.itemHeightHuge * 1.4
+                    text: qsTr("Tall")
+                }
+            }
+
+            Button {
+                primary: true
+                text: qsTr("Go back")
+                onClicked: if (stackView) stackView.pop()
+            }
+        }
+    }
 }
