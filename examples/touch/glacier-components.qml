@@ -53,6 +53,8 @@ ApplicationWindow {
 
     mainMenu: ListView {
         id: mainList
+        // The page that is open, marked in the menu beside it
+        property int openIndex: -1
         model: pageModel
         anchors.fill: parent
         clip: true
@@ -61,7 +63,11 @@ ApplicationWindow {
         delegate: ListViewItemWithActions {
             iconVisible: false
             label: title
-            onClicked: appWindow.push(Qt.resolvedUrl(page))
+            selected: index === mainList.openIndex && appWindow.pageStack.depth > 1
+            onClicked: {
+                mainList.openIndex = index
+                appWindow.push(Qt.resolvedUrl(page))
+            }
         }
 
         ScrollDecorator{
