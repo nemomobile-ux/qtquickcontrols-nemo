@@ -153,6 +153,39 @@ Item {
             compare(findChild(dialog, "dialogIcon").visible, data.visible)
         }
 
+        // The image of the dialog that shows the given icon, with or without a color after "?"
+        function iconImage(item, icon) {
+            for (const child of item.children) {
+                if (child.source !== undefined && child.source.toString().startsWith(icon)) {
+                    return child
+                }
+                const image = iconImage(child, icon)
+                if (image) {
+                    return image
+                }
+            }
+            return null
+        }
+
+        function test_queryDialogIcon_data() {
+            return [
+                {tag: "theme icon", icon: "image://theme/info", colorized: true,
+                 source: "image://theme/info?" + Theme.textColor},
+                {tag: "not colorized", icon: "image://theme/info", colorized: false, source: "image://theme/info"},
+                {tag: "file", icon: "file:///tmp/picture.png", colorized: true, source: "file:///tmp/picture.png"}
+            ]
+        }
+
+        // A black theme icon is painted in the text color, so it does not vanish on the dark background
+        function test_queryDialogIcon(data) {
+            const dialog = createTemporaryObject(queryComponent, root,
+                                                 {inline: false, icon: data.icon, iconColorized: data.colorized})
+            dialog.open()
+            const image = iconImage(dialog, data.icon)
+            verify(image.visible)
+            compare(image.source.toString(), data.source)
+        }
+
         function test_selectionNeedsChoice() {
             const dialog = createTemporaryObject(selectionComponent, root)
             dialog.open()

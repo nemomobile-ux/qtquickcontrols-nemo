@@ -43,6 +43,8 @@ Item {
     z: 999
 
     property string icon: ""
+    // Theme icons are painted in the text color; the FontAwesome icons of the glacier theme are black
+    property bool iconColorized: true
     property bool inline: true
 
     function open(){
@@ -94,7 +96,8 @@ Item {
 
     Image{
         id: icon
-        source: shell.icon
+        source: shell.iconColorized && shell.icon.startsWith("image://theme/") ? shell.icon + "?" + Theme.textColor
+                                                                             : shell.icon
         width: Theme.itemHeightMedium
         height: width
         anchors{
