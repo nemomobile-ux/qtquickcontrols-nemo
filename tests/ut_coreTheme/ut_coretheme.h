@@ -28,6 +28,7 @@ private slots:
     void loadTheme();
     void loadThemeFail();
     void checkThemeValues();
+    void sizesFollowDevicePixelRatio();
     void fontPathOfExistingFile();
     void exampleThemeHasAllKeys();
     void themeChangeNotifies();

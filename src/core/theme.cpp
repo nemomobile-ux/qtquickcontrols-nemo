@@ -45,14 +45,11 @@ Theme::Theme(QObject* parent)
             physicalDotsPerInchConf->sync();
         }
     }
-    m_mmScaleFactor = physicalDotsPerInchConf->value("1").toReal() / MillimetersPerInch;
     connect(physicalDotsPerInchConf, &MDConfItem::valueChanged, this, &Theme::setThemeValues);
-#else
-    m_mmScaleFactor = 1;
 #endif
 
     m_dpScaleFactorValue = new MDConfItem(QStringLiteral("/nemo/apps/libglacier/dpScaleFactor"), this);
-    m_dpScaleFactor = m_dpScaleFactorValue->value("1").toFloat();
+    updateScaleFactors();
 
     loadDefaultValue();
 
@@ -111,7 +108,7 @@ bool Theme::loadTheme(QString fileName)
 
 float Theme::dp(float value)
 {
-    return value * m_dpScaleFactor;
+    return value * m_sizeFactor;
 }
 
 float Theme::mm(float value)
@@ -206,12 +203,25 @@ QColor Theme::textColorOn(const QColor& background) const
     return luma > 0.5 ? QColor(Qt::black) : QColor(Qt::white);
 }
 
-void Theme::setThemeValues()
+void Theme::updateScaleFactors()
 {
     m_dpScaleFactor = m_dpScaleFactorValue->value("1").toFloat();
 
-    qreal dpi = MDConfItem("/lipstick/screen/primary/physicalDotsPerInch").value("1").toReal();
-    m_mmScaleFactor = dpi / MillimetersPerInch;
+    // The compositor scales the output (wl_output scale 2 on a phone): an app gets a device pixel ratio of 2 and
+    // lays out in logical pixels. The theme sizes are in the pixels of an unscaled screen, so divide them: the app
+    // looks the same at every output scale. dpScaleFactor stays the fine tuning.
+    QScreen* screen = QGuiApplication::primaryScreen();
+    const qreal pixelRatio = screen ? screen->devicePixelRatio() : 1.0;
+    m_sizeFactor = m_dpScaleFactor / pixelRatio;
+
+    // The density of the screen in physical pixels (LipstickSettings::exportScreenProperties()), also divided
+    const qreal dpi = MDConfItem("/lipstick/screen/primary/physicalDotsPerInch").value("1").toReal();
+    m_mmScaleFactor = dpi / MillimetersPerInch / pixelRatio;
+}
+
+void Theme::setThemeValues()
+{
+    updateScaleFactors();
 
     emit dpScaleFactorChanged();
     emit mmScaleFactorChanged();
