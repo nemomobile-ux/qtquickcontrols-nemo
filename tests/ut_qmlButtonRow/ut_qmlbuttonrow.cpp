@@ -18,8 +18,8 @@
  */
 
 #include "ut_qmlbuttonrow.h"
-#include <QtTest/QtTest>
 #include <QtQuick/QQuickItem>
+#include <QtTest/QtTest>
 #include <qmltest.h>
 
 void Ut_QmlButtonRow::checkWarning()
