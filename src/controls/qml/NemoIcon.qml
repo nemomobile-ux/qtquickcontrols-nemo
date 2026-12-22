@@ -29,6 +29,8 @@
 **
 ****************************************************************************************/
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Effects
 
@@ -40,11 +42,54 @@ Image {
     property color color: Theme.textColor
 
     layer.enabled: colorized
-    layer.effect: MultiEffect {
-        // Colorization keeps the luminance, and a black icon would stay black: make all pixels white first
-        contrast: -1
-        brightness: 0.5
-        colorization: 1
-        colorizationColor: nemoIcon.color
+    // The software renderer (offscreen tests) has no shaders and draws a MultiEffect as nothing
+    layer.effect: GraphicsInfo.api === GraphicsInfo.Software ? canvasEffect : shaderEffect
+
+    Component {
+        id: shaderEffect
+        MultiEffect {
+            // Colorization keeps the luminance, and a black icon would stay black: make all pixels white first
+            contrast: -1
+            brightness: 0.5
+            colorization: 1
+            colorizationColor: nemoIcon.color
+        }
+    }
+
+    Component {
+        id: canvasEffect
+        Canvas {
+            // The same result as the MultiEffect: the color with the alpha of the picture.
+            // A relative source is relative to the file that uses the icon, as in Image.
+            readonly property url picture: Qt.resolvedUrl(nemoIcon.source, nemoIcon)
+            readonly property color color: nemoIcon.color
+            readonly property int status: nemoIcon.status
+            Component.onCompleted: {
+                if (picture.toString() !== "") {
+                    loadImage(picture)
+                }
+            }
+            onPictureChanged: {
+                if (picture.toString() !== "") {
+                    loadImage(picture)
+                }
+            }
+            onImageLoaded: requestPaint()
+            onColorChanged: requestPaint()
+            onStatusChanged: requestPaint()
+            onPaint: {
+                const context = getContext("2d")
+                context.clearRect(0, 0, width, height)
+                if (!isImageLoaded(picture)) {
+                    return
+                }
+                context.globalCompositeOperation = "source-over"
+                context.drawImage(picture, (width - nemoIcon.paintedWidth) / 2, (height - nemoIcon.paintedHeight) / 2,
+                                  nemoIcon.paintedWidth, nemoIcon.paintedHeight)
+                context.globalCompositeOperation = "source-in"
+                context.fillStyle = color
+                context.fillRect(0, 0, width, height)
+            }
+        }
     }
 }
