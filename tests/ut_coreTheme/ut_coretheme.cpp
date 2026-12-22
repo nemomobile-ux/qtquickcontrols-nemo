@@ -22,8 +22,10 @@
 #include <theme.h>
 
 #include <MDConfItem>
+#include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScreen>
 #include <QTemporaryDir>
 
 // The theme path that dconf returns; this definition replaces the one of libmlite
@@ -98,6 +100,29 @@ void Ut_CoreTheme::checkThemeValues()
     QCOMPARE(1, theme->dpScaleFactor());
     QCOMPARE(10, theme->mmScaleFactor());
     delete (theme);
+}
+
+// With an output scale of 2 the app has a device pixel ratio of 2 and lays out in logical pixels: the sizes are
+// halved, so the app looks the same as on an unscaled screen. ctest runs this also with QT_SCALE_FACTOR=2.
+void Ut_CoreTheme::sizesFollowDevicePixelRatio()
+{
+    const qreal pixelRatio = QGuiApplication::primaryScreen()->devicePixelRatio();
+    if (qEnvironmentVariable("QT_SCALE_FACTOR") == "2") {
+        QCOMPARE(pixelRatio, 2.0);
+    }
+
+    Theme theme;
+    theme.loadTheme(QString(SOURCE_DIR) + "/tests/ut_coreTheme/testTheme.json");
+    QCOMPARE(theme.itemWidthLarge(), 2 / pixelRatio);
+    QCOMPARE(theme.itemHeightLarge(), 8 / pixelRatio);
+    QCOMPARE(theme.itemSpacingSmall(), 15 / pixelRatio);
+    QCOMPARE(theme.fontSizeExtraLarge(), int(17 / pixelRatio));
+    QCOMPARE(theme.dp(10), 10 / pixelRatio);
+    QCOMPARE(theme.mm(1), 10 / pixelRatio);
+    QCOMPARE(theme.mmScaleFactor(), 10 / pixelRatio);
+    // Not sizes: the fine tuning and the font weight stay
+    QCOMPARE(theme.dpScaleFactor(), 1);
+    QCOMPARE(theme.fontWeightLarge(), 22);
 }
 
 void Ut_CoreTheme::fontPathOfExistingFile()

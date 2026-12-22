@@ -84,30 +84,30 @@ public:
     // Black or white text, whichever reads better on the background
     Q_INVOKABLE QColor textColorOn(const QColor& background) const;
 
-    qreal itemWidthExtraLarge() const { return m_itemWidthExtraLarge * m_dpScaleFactor; }
-    qreal itemWidthLarge() const { return m_itemWidthLarge * m_dpScaleFactor; }
-    qreal itemWidthMedium() const { return m_itemWidthMedium * m_dpScaleFactor; }
-    qreal itemWidthSmall() const { return m_itemWidthSmall * m_dpScaleFactor; }
-    qreal itemWidthExtraSmall() const { return m_itemWidthExtraSmall * m_dpScaleFactor; }
+    qreal itemWidthExtraLarge() const { return m_itemWidthExtraLarge * m_sizeFactor; }
+    qreal itemWidthLarge() const { return m_itemWidthLarge * m_sizeFactor; }
+    qreal itemWidthMedium() const { return m_itemWidthMedium * m_sizeFactor; }
+    qreal itemWidthSmall() const { return m_itemWidthSmall * m_sizeFactor; }
+    qreal itemWidthExtraSmall() const { return m_itemWidthExtraSmall * m_sizeFactor; }
 
-    qreal itemHeightHuge() const { return m_itemHeightHuge * m_dpScaleFactor; }
-    qreal itemHeightExtraLarge() const { return m_itemHeightExtraLarge * m_dpScaleFactor; }
-    qreal itemHeightLarge() const { return m_itemHeightLarge * m_dpScaleFactor; }
-    qreal itemHeightMedium() const { return m_itemHeightMedium * m_dpScaleFactor; }
-    qreal itemHeightSmall() const { return m_itemHeightSmall * m_dpScaleFactor; }
-    qreal itemHeightExtraSmall() const { return m_itemHeightExtraSmall * m_dpScaleFactor; }
+    qreal itemHeightHuge() const { return m_itemHeightHuge * m_sizeFactor; }
+    qreal itemHeightExtraLarge() const { return m_itemHeightExtraLarge * m_sizeFactor; }
+    qreal itemHeightLarge() const { return m_itemHeightLarge * m_sizeFactor; }
+    qreal itemHeightMedium() const { return m_itemHeightMedium * m_sizeFactor; }
+    qreal itemHeightSmall() const { return m_itemHeightSmall * m_sizeFactor; }
+    qreal itemHeightExtraSmall() const { return m_itemHeightExtraSmall * m_sizeFactor; }
 
-    qreal itemSpacingHuge() const { return m_itemSpacingHuge * m_dpScaleFactor; }
-    qreal itemSpacingLarge() const { return m_itemSpacingLarge * m_dpScaleFactor; }
-    qreal itemSpacingMedium() const { return m_itemSpacingMedium * m_dpScaleFactor; }
-    qreal itemSpacingSmall() const { return m_itemSpacingSmall * m_dpScaleFactor; }
-    qreal itemSpacingExtraSmall() const { return m_itemSpacingExtraSmall * m_dpScaleFactor; }
+    qreal itemSpacingHuge() const { return m_itemSpacingHuge * m_sizeFactor; }
+    qreal itemSpacingLarge() const { return m_itemSpacingLarge * m_sizeFactor; }
+    qreal itemSpacingMedium() const { return m_itemSpacingMedium * m_sizeFactor; }
+    qreal itemSpacingSmall() const { return m_itemSpacingSmall * m_sizeFactor; }
+    qreal itemSpacingExtraSmall() const { return m_itemSpacingExtraSmall * m_sizeFactor; }
 
-    int fontSizeExtraLarge() const { return m_fontSizeExtraLarge * m_dpScaleFactor; }
-    int fontSizeLarge() const { return m_fontSizeLarge * m_dpScaleFactor; }
-    int fontSizeMedium() const { return m_fontSizeMedium * m_dpScaleFactor; }
-    int fontSizeSmall() const { return m_fontSizeSmall * m_dpScaleFactor; }
-    int fontSizeTiny() const { return m_fontSizeTiny * m_dpScaleFactor; }
+    int fontSizeExtraLarge() const { return m_fontSizeExtraLarge * m_sizeFactor; }
+    int fontSizeLarge() const { return m_fontSizeLarge * m_sizeFactor; }
+    int fontSizeMedium() const { return m_fontSizeMedium * m_sizeFactor; }
+    int fontSizeSmall() const { return m_fontSizeSmall * m_sizeFactor; }
+    int fontSizeTiny() const { return m_fontSizeTiny * m_sizeFactor; }
     int fontWeightLarge() const { return m_fontWeightLarge * m_dpScaleFactor; }
     int fontWeightMedium() const { return m_fontWeightMedium * m_dpScaleFactor; }
 
@@ -185,6 +185,10 @@ private:
     MDConfItem* m_dpScaleFactorValue;
     float m_mmScaleFactor;
     float m_dpScaleFactor;
+    // dpScaleFactor divided by the device pixel ratio: the sizes are in the pixels of an unscaled screen
+    float m_sizeFactor;
+
+    void updateScaleFactors();
 };
 
 #endif // THEME_H
