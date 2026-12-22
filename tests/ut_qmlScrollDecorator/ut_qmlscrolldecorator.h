@@ -8,6 +8,7 @@ class Ut_QmlScrollDecorator : public QObject {
 private slots:
     void checkWarning();
     void border();
+    void borderColorOfTheme();
 };
 
 #endif

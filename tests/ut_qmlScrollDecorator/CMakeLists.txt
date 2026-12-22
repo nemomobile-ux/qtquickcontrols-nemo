@@ -18,3 +18,5 @@ target_link_libraries(ut_${TESTNAME}
     Qt6::Gui)
 
 add_test(NAME ut_${TESTNAME} COMMAND "xvfb-run" ${xvfbParam} ${CMAKE_BINARY_DIR}/tests/ut_qmlScrollDecorator/ut_${TESTNAME})
+# A dconf profile that does not exist: the theme that the test loads is not saved for the user
+set_tests_properties(ut_${TESTNAME} PROPERTIES ENVIRONMENT "DCONF_PROFILE=${CMAKE_CURRENT_BINARY_DIR}/no-dconf-profile")
