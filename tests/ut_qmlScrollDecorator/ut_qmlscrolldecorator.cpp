@@ -18,6 +18,8 @@
  */
 
 #include "ut_qmlscrolldecorator.h"
+#include <QtGui/QColor>
+#include <QtQuick/QQuickItem>
 #include <QtTest/QtTest>
 #include <qmltest.h>
 
@@ -25,6 +27,18 @@ void Ut_QmlScrollDecorator::checkWarning()
 {
     QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlScrollDecorator/test.qml");
     QCOMPARE(test->warnings(), 0);
+}
+
+// A half transparent border of the background color keeps the bar visible over a selected item, which has the same
+// color as the bar
+void Ut_QmlScrollDecorator::border()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlScrollDecorator/test.qml");
+    QObject* border = test->rootObject()->property("border").value<QObject*>();
+    QVERIFY(border);
+    QVERIFY(border->property("width").toReal() > 0);
+    QCOMPARE(border->property("color").value<QColor>().alpha(), 128);
+    delete test;
 }
 
 QTEST_MAIN(Ut_QmlScrollDecorator)
