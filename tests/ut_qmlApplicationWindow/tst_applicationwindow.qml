@@ -420,4 +420,39 @@ TestCase {
         tryCompare(page.layout.children[0], "visible", true)
         window.destroy()
     }
+
+    Component {
+        id: toolWindowComponent
+        ApplicationWindow {
+            property alias tool: tool
+            initialPage: Page {
+                headerTools: HeaderToolsLayout {
+                    title: "Tools"
+                    tools: [
+                        ToolButton {
+                            id: tool
+                            iconSource: "image://theme/pencil"
+                        }
+                    ]
+                }
+            }
+        }
+    }
+
+    // The header is turned in landscape; the tool icons stay upright, as the back button
+    function test_toolsUpright_data() {
+        return [
+            {tag: "portrait", width: 400, height: 600},
+            {tag: "landscape", width: 600, height: 400}
+        ]
+    }
+
+    function test_toolsUpright(data) {
+        var window = createWindow(toolWindowComponent, data.width, data.height)
+        var topLeft = window.tool.mapToItem(null, 0, 0)
+        var topRight = window.tool.mapToItem(null, window.tool.width, 0)
+        verify(topRight.x > topLeft.x, "the top edge of the tool goes to the right")
+        fuzzyCompare(topRight.y, topLeft.y, 0.01)
+        window.destroy()
+    }
 }
