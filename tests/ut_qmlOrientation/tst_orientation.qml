@@ -71,6 +71,9 @@ TestCase {
 
     function test_followsScreen_data() {
         return [
+            // Not turned: the content keeps the orientation of the screen (landscape here, portrait on a phone)
+            {tag: "top side up", orientation: Qt.PortraitOrientation, up: "top", portrait: true,
+             content: Screen.primaryOrientation},
             // Qt's Wayland client reports InvertedLandscape when the right side of the phone is up
             {tag: "right side up", orientation: Qt.InvertedLandscapeOrientation, up: "right", portrait: false,
              content: Qt.LandscapeOrientation},
@@ -99,6 +102,7 @@ TestCase {
         window._screenOrientation = Qt.PortraitOrientation
         tryVerify(function() { return upDirection(window) === "top" }, 2000)
         compare(window.isUiPortrait, true)
+        compare(window.contentOrientation, Screen.primaryOrientation)
     }
 
     // The screen of the offscreen platform is landscape, as a desktop or a virtual machine: no rotation
