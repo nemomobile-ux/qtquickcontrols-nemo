@@ -42,7 +42,6 @@ Rectangle {
     radius: height / 2
     opacity: enabled ? 1 : 0.5
     property ListModel model: ListModel {}
-    property bool enabled: true
     property int currentIndex: -1
     property int fixedWidth
     // The button under the selecter, null when nothing is selected

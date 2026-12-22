@@ -19,12 +19,23 @@
 
 #include "ut_qmlbuttonrow.h"
 #include <QtTest/QtTest>
+#include <QtQuick/QQuickItem>
 #include <qmltest.h>
 
 void Ut_QmlButtonRow::checkWarning()
 {
     QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlButtonRow/test.qml");
     QCOMPARE(test->warnings(), 0);
+}
+
+void Ut_QmlButtonRow::disabledParent()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlButtonRow/disabled.qml");
+    QQuickItem* row = test->rootObject()->findChild<QQuickItem*>("row");
+    QVERIFY(row);
+    QCOMPARE(row->property("enabled").toBool(), false);
+    QCOMPARE(row->opacity(), 0.5);
+    delete test;
 }
 
 QTEST_MAIN(Ut_QmlButtonRow)
