@@ -208,6 +208,17 @@ TestCase {
         window.destroy()
     }
 
+    // push() returns the new page, as StackView.push() does, so a caller can connect to its signals
+    function test_pushReturnsPage() {
+        var window = createWindow(windowComponent, 400, 600)
+        var page = window.push(Qt.resolvedUrl("TestPage.qml"), {window: window})
+        verify(page)
+        compare(page.window, window)
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.currentItem, page)
+        window.destroy()
+    }
+
     // Beside the menu there is enough space for the page, also in a small window or at a large scale
     function test_mainMenuLeavesSpace() {
         var window = createWindow(menuWindowComponent, 600, 400)

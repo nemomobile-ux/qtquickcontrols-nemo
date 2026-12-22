@@ -81,6 +81,7 @@ NemoWindow {
     // Safe wrappers for StackView navigation:
     // - load/create failures show ErrorStackPage instead of passing an invalid item to the stack
     // - while a side-by-side main menu is visible, push() switches content (push from root, replace thereafter) so the root item remains available for back/up navigation in portrait
+    // push() returns the new page as StackView.push() does, or null while the component is still loading
     function push(url, params) {
         if (!params) {
             params = {}
@@ -88,11 +89,12 @@ NemoWindow {
         var component = Qt.createComponent(url)
 
         function finishPush() {
+            var item = null
             if (component.status === Component.Ready) {
                 var page = component.createObject(pageStack, params)
                 if (!page) {
                     console.warn("Error creating object from component", url, component.errorString())
-                    pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
+                    item = pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
                 } else if (_isSideBySideMainMenuVisible()) {
                     _destroyWhenRemoved(page)
                     // In side-by-side mode the menu stays visible as a panel, so navigation
@@ -100,29 +102,30 @@ NemoWindow {
                     // (push from depth 1, replace thereafter) to preserve back/up navigation
                     // when switching to portrait.
                     if (pageStack.depth <= 1) {
-                        pageStack.push(page)
+                        item = pageStack.push(page)
                     } else {
-                        pageStack.replace(page)
+                        item = pageStack.replace(page)
                     }
                 } else {
                     _destroyWhenRemoved(page)
-                    pageStack.push(page)
+                    item = pageStack.push(page)
                 }
             } else if (component.status === Component.Error) {
                 console.warn("Error loading component", url, component.errorString())
-                pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
+                item = pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
             }
 
             if (component.status !== Component.Loading) {
                 component.destroy()
             }
+            return item
         }
 
         if (component.status === Component.Loading) {
             component.statusChanged.connect(finishPush)
-        } else {
-            finishPush()
+            return null
         }
+        return finishPush()
     }
 
     function pop() {
