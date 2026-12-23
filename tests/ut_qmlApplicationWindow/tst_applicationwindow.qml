@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import QtQuick.Controls as Controls
 
 import Nemo.Controls
 
@@ -187,14 +188,19 @@ TestCase {
     // A page that the window created is destroyed when it leaves the stack.
     function test_pageIsDestroyed_data() {
         return [
-            {tag: "pop", replace: false},
-            {tag: "replace", replace: true}
+            {tag: "pop", replace: false, stack: false},
+            {tag: "replace", replace: true, stack: false},
+            {tag: "pageStack.push, pop", replace: false, stack: true}
         ]
     }
 
     function test_pageIsDestroyed(data) {
         var window = createWindow(windowComponent, 400, 600)
-        window.push(Qt.resolvedUrl("TestPage.qml"), {window: window})
+        if (data.stack) {
+            window.pageStack.push(Qt.resolvedUrl("TestPage.qml"), {window: window})
+        } else {
+            window.push(Qt.resolvedUrl("TestPage.qml"), {window: window})
+        }
         tryCompare(window.pageStack, "busy", false)
         compare(window.pageStack.depth, 2)
         compare(window.destroyedPages, 0)
@@ -581,5 +587,159 @@ TestCase {
         verify(topRight.x > topLeft.x, "the top edge of the tool goes to the right")
         fuzzyCompare(topRight.y, topLeft.y, 0.01)
         window.destroy()
+    }
+
+    Component {
+        id: requiredPropertyPageComponent
+        Page {
+            required property int needed
+        }
+    }
+
+    // An async component loads only when its URL is new: a loaded type comes from the cache at once
+    property int asyncLoads: 0
+
+    function asyncComponent(file) {
+        asyncLoads++
+        var component = Qt.createComponent(Qt.resolvedUrl(file) + "?load=" + asyncLoads, Component.Asynchronous)
+        compare(component.status, Component.Loading)
+        return component
+    }
+
+    function pushTarget(kind) {
+        if (kind === "broken url") {
+            return Qt.resolvedUrl("BrokenPage.qml")
+        } else if (kind === "missing url") {
+            return Qt.resolvedUrl("MissingPage.qml")
+        } else if (kind === "broken component") {
+            return Qt.createComponent(Qt.resolvedUrl("BrokenPage.qml"))
+        } else if (kind === "component that cannot be created") {
+            return requiredPropertyPageComponent
+        } else if (kind === "async broken component") {
+            return asyncComponent("BrokenPage.qml")
+        } else if (kind === "async page") {
+            return asyncComponent("TestPage.qml")
+        }
+        return Qt.resolvedUrl("TestPage.qml")
+    }
+
+    // A page that fails to load shows the error page with the reason, the error is logged, and back returns to the
+    // previous page. push() returns the error page, or null while the component is still loading.
+    function test_brokenPage_data() {
+        var rows = []
+        var kinds = [
+            {kind: "broken url", error: "MissingType", async: false},
+            {kind: "missing url", error: "MissingPage.qml", async: false},
+            {kind: "broken component", error: "MissingType", async: false},
+            {kind: "component that cannot be created", error: "needed", async: false},
+            {kind: "async broken component", error: "MissingType", async: true}
+        ]
+        for (let i = 0; i < kinds.length; i++) {
+            for (let via of ["pageStack.push", "window.push"]) {
+                rows.push({tag: via + ", " + kinds[i].kind, via: via, kind: kinds[i].kind, error: kinds[i].error,
+                           async: kinds[i].async})
+            }
+        }
+        return rows
+    }
+
+    function test_brokenPage(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+        var firstPage = stack.currentItem
+        ignoreWarning(new RegExp("Cannot (load|create) page .*" + data.error))
+        var target = pushTarget(data.kind)
+        var page = data.via === "window.push" ? window.push(target) : stack.push(target)
+        if (data.async) {
+            compare(page, null)
+            tryVerify(function() { return stack.currentItem && stack.currentItem !== firstPage })
+            page = stack.currentItem
+        }
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, 2)
+        verify(page !== firstPage, "The error page is shown")
+        compare(stack.currentItem, page)
+        verify(String(page.error).indexOf(data.error) >= 0, "The error page shows the reason: " + page.error)
+
+        var backButton = page.headerTools.children[0]
+        tryCompare(backButton, "visible", true)
+        mouseClick(backButton)
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, 1)
+        compare(stack.currentItem, firstPage)
+        window.destroy()
+    }
+
+    // A component that is still loading: push() returns null and the page comes when it is ready
+    function test_pushAsyncPage_data() {
+        return [
+            {tag: "pageStack.push", via: "pageStack.push"},
+            {tag: "window.push", via: "window.push"}
+        ]
+    }
+
+    function test_pushAsyncPage(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+        var firstPage = stack.currentItem
+        var target = pushTarget("async page")
+        var page = data.via === "window.push" ? window.push(target, {window: window})
+                                              : stack.push(target, {window: window})
+        compare(page, null)
+        tryVerify(function() { return stack.currentItem && stack.currentItem !== firstPage })
+        compare(stack.depth, 2)
+        compare(stack.currentItem.window, window)
+        window.destroy()
+    }
+
+    Component {
+        id: ownPageComponent
+        Page { }
+    }
+
+    // A relative url is relative to the file of the caller, as in StackView
+    function test_pushRelativeUrl_data() {
+        return [
+            {tag: "pageStack.push", via: "pageStack.push"},
+            {tag: "window.push", via: "window.push"}
+        ]
+    }
+
+    function test_pushRelativeUrl(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+        var pushingPage = stack.push(Qt.resolvedUrl("pages/PushingPage.qml"), {window: window})
+        tryCompare(stack, "busy", false)
+        var page = pushingPage.open(data.via)
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, 3)
+        compare(stack.currentItem, page)
+        compare(page.objectName, "relativePage")
+        window.destroy()
+    }
+
+    // The other forms of StackView.push() still work: an operation, an Item, several pages
+    function test_pushForms() {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+
+        var page = stack.push(Qt.resolvedUrl("TestPage.qml"), undefined, Controls.StackView.Immediate)
+        verify(page)
+        compare(stack.busy, false)
+        compare(stack.currentItem, page)
+
+        var ownPage = ownPageComponent.createObject(testCase)
+        compare(stack.push(ownPage, {objectName: "own"}, Controls.StackView.Immediate), ownPage)
+        compare(ownPage.objectName, "own")
+        compare(stack.depth, 3)
+
+        page = stack.push(Qt.resolvedUrl("TestPage.qml"), ownPageComponent, Controls.StackView.Immediate)
+        compare(stack.depth, 5)
+        compare(stack.currentItem, page)
+        stack.pop(null, Controls.StackView.Immediate)
+        compare(stack.depth, 1)
+        verify(ownPage, "An item that the stack did not create is not destroyed")
+        window.destroy()
+        ownPage.destroy()
     }
 }
