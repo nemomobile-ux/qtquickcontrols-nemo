@@ -29,6 +29,8 @@ Item {
     anchors.fill: parent
 
     property alias title: titleTxt.text
+    // A second, smaller line under the title; hidden when empty
+    property alias subtitle: subtitleTxt.text
     //these have to be initialized when the HeaderToolsLayout is instantiated
     property Header header
     property list<Item> tools
@@ -90,11 +92,23 @@ Item {
             right: toolButtonsContainer.left
             left: backButton.visible ? backButton.right : parent.left
             verticalCenter: parent.verticalCenter
+            verticalCenterOffset: subtitleTxt.visible ? -subtitleTxt.height / 2 : 0
             leftMargin: backButton.visible ? 0 : Theme.itemSpacingLarge
         }
         clip: true
         font.pixelSize: Theme.fontSizeLarge
         font.weight: Font.Bold
+    }
+
+    Label {
+        id: subtitleTxt
+        anchors {
+            top: titleTxt.bottom
+            left: titleTxt.left
+            right: titleTxt.right
+        }
+        visible: text !== ""
+        font.pixelSize: Theme.fontSizeSmall
     }
 
 
