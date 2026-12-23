@@ -348,6 +348,9 @@ Item {
     Item {
         id: drawerContainer
 
+        // Hidden while the drawer is closed: the drop shadow of a Button reaches below the drawer onto the screen
+        opacity: (header.appWindow.isUiPortrait ? header.y : header.x) > header.closedCoord ? 1 : 0
+
         Binding on width {
             restoreMode: Binding.RestoreBinding
             value: drawer.width
