@@ -331,12 +331,16 @@ Item {
             }
         }
 
+        // A handle on the side of the drawer: a tap or a swipe on the header opens it
         HeaderToolsIndicator{
             id: toolsIndicator
-            width: parent.width
-            height: Theme.itemHeightExtraSmall/8
-            anchors.top: parent.top
-            visible: drawerContainer.height > 0 && -header.y == drawerContainer.height
+            property real thickness: Theme.itemHeightExtraSmall / 8
+            width: header.appWindow.isUiPortrait ? Theme.itemHeightLarge : thickness
+            height: header.appWindow.isUiPortrait ? thickness : Theme.itemHeightLarge
+            radius: thickness / 2
+            x: header.appWindow.isUiPortrait ? (toolBarRect.width - width) / 2 : thickness
+            y: header.appWindow.isUiPortrait ? thickness : (toolBarRect.height - height) / 2
+            visible: header.appWindow.isUiPortrait ? drawer.height > 0 : drawer.width > 0
             stackView: header.stackView
         }
     }
