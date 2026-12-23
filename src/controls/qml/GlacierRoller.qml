@@ -139,9 +139,14 @@ Item {
     onCurrentIndexChanged: {
         view.currentIndex = currentIndex
         // A closed roller does not follow currentIndex set while its items are created: move it there.
-        // An open one is moved by the finger.
+        // An open one is moved by the finger. Until the roller is opened the first time, the highlight range is
+        // enforced and only SnapPosition puts the item where it is shown; Center puts it one item further.
         if (!activated) {
-            view.positionViewAtIndex(currentIndex, PathView.Center)
+            let mode = PathView.SnapPosition
+            if (view.highlightRangeMode === PathView.NoHighlightRange) {
+                mode = PathView.Center
+            }
+            view.positionViewAtIndex(currentIndex, mode)
         }
     }
 

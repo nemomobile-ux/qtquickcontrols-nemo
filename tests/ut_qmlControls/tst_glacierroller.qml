@@ -39,6 +39,32 @@ TestCase {
         }
     }
 
+    // glacier-browser fills the model when the roller is complete, then sets the index (Settings > Browser view)
+    Component {
+        id: appendedComponent
+        GlacierRoller {
+            id: appendedRoller
+            property int startIndex: 0
+            width: 400
+            model: ListModel {
+                id: modes
+            }
+            delegate: GlacierRollerItem {
+                property string name: model.name
+                Text {
+                    height: appendedRoller.itemHeight
+                    text: name
+                }
+            }
+            Component.onCompleted: {
+                modes.append({ "name": "auto" })
+                modes.append({ "name": "mobile" })
+                modes.append({ "name": "desktop" })
+                currentIndex = startIndex
+            }
+        }
+    }
+
     function findView(item) {
         for (var i = 0; i < item.children.length; i++) {
             if (item.children[i].pathItemCount !== undefined) {
@@ -70,5 +96,34 @@ TestCase {
         compare(roller.currentIndex, 2)
         tryVerify(function() { return shownName(view) === "purple" }, 2000,
                   "The closed roller shows " + shownName(view) + ", not the current item")
+    }
+
+    function test_closedRollerShowsIndexSetAfterItems_data() {
+        return [{ tag: "first", index: 0, name: "auto" }, { tag: "second", index: 1, name: "mobile" },
+                { tag: "last", index: 2, name: "desktop" }]
+    }
+
+    function test_closedRollerShowsIndexSetAfterItems(data) {
+        const roller = createTemporaryObject(appendedComponent, testCase, { startIndex: data.index })
+        const view = findView(roller)
+        verify(view !== null)
+        compare(roller.currentIndex, data.index)
+        tryVerify(function() { return shownName(view) === data.name }, 2000,
+                  "The closed roller shows " + shownName(view) + ", not " + data.name)
+        // An open roller starts from the item of the closed one
+        compare(view.currentIndex, data.index)
+    }
+
+    // A roller opened and closed again shows an index set later by the app too
+    function test_closedRollerShowsIndexSetAfterClosing() {
+        const roller = createTemporaryObject(appendedComponent, testCase)
+        const view = findView(roller)
+        roller.activated = true
+        tryCompare(view, "height", roller.itemHeight * roller.activateSize)
+        roller.activated = false
+        tryCompare(view, "height", roller.itemHeight)
+        roller.currentIndex = 2
+        tryVerify(function() { return shownName(view) === "desktop" }, 2000,
+                  "The closed roller shows " + shownName(view) + ", not desktop")
     }
 }
