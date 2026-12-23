@@ -516,6 +516,116 @@ TestCase {
         }
     }
 
+    // A picture viewer that shows the previous picture on Left and Escape, and leaves the other keys to the window
+    Component {
+        id: keyItemWindowComponent
+        ApplicationWindow {
+            property alias viewer: viewer
+            width: 400
+            height: 800
+            visible: true
+            initialPage: Page {
+                Item {
+                    id: viewer
+                    property int previous: 0
+                    property bool takesKeys: true
+                    anchors.fill: parent
+                    Keys.onLeftPressed: function(event) {
+                        event.accepted = takesKeys
+                        if (takesKeys) {
+                            previous++
+                        }
+                    }
+                    Keys.onEscapePressed: function(event) {
+                        event.accepted = takesKeys
+                    }
+                }
+            }
+        }
+    }
+
+    // A focused item that takes the key keeps it; one that leaves it, or no focused item, goes back
+    function test_keyTakenByFocusedItem_data() {
+        return [
+            {tag: "Left taken", key: Qt.Key_Left, takesKeys: true, focus: true, goBackCount: 0, previous: 1},
+            {tag: "Escape taken", key: Qt.Key_Escape, takesKeys: true, focus: true, goBackCount: 0, previous: 0},
+            {tag: "Left left to the window", key: Qt.Key_Left, takesKeys: false, focus: true, goBackCount: 1,
+                previous: 0},
+            {tag: "Backspace not handled", key: Qt.Key_Backspace, takesKeys: true, focus: true, goBackCount: 1,
+                previous: 0},
+            {tag: "Left without focus", key: Qt.Key_Left, takesKeys: true, focus: false, goBackCount: 1,
+                previous: 0}
+        ]
+    }
+
+    function test_keyTakenByFocusedItem(data) {
+        const window = createTemporaryObject(keyItemWindowComponent, testCase)
+        verify(!!window, "Object exists")
+        waitForRendering(window.contentItem)
+        window.requestActivate()
+        tryCompare(window, "active", true)
+        window.viewer.takesKeys = data.takesKeys
+        if (data.focus) {
+            window.viewer.forceActiveFocus()
+        }
+        tryCompare(window.viewer, "activeFocus", data.focus)
+        goBackSpy.target = window
+        goBackSpy.clear()
+        keyClick(data.key)
+        compare(goBackSpy.count, data.goBackCount)
+        compare(window.viewer.previous, data.previous)
+        goBackSpy.target = null
+    }
+
+    Component {
+        id: listWindowComponent
+        ApplicationWindow {
+            property alias list: list
+            width: 400
+            height: 800
+            visible: true
+            initialPage: Page {
+                ListView {
+                    id: list
+                    property int activated: 0
+                    anchors.fill: parent
+                    model: 3
+                    delegate: Item {
+                        signal clicked()
+                        width: 400
+                        height: 50
+                        onClicked: list.activated++
+                    }
+                }
+            }
+        }
+    }
+
+    // Return in a focused list opens its current item; without one it goes back as elsewhere
+    function test_returnInList_data() {
+        return [
+            {tag: "no current item", currentIndex: -1, goBackCount: 1, activated: 0},
+            {tag: "current item", currentIndex: 1, goBackCount: 0, activated: 1}
+        ]
+    }
+
+    function test_returnInList(data) {
+        const window = createTemporaryObject(listWindowComponent, testCase)
+        verify(!!window, "Object exists")
+        waitForRendering(window.contentItem)
+        window.requestActivate()
+        tryCompare(window, "active", true)
+        window.list.forceActiveFocus()
+        window.list.currentIndex = data.currentIndex
+        tryCompare(window.list, "activeFocus", true)
+        goBackSpy.target = window
+        goBackSpy.clear()
+        keyClick(Qt.Key_Return)
+        compare(goBackSpy.count, data.goBackCount)
+        compare(window.list.activated, data.activated)
+        goBackSpy.target = null
+    }
+
     SignalSpy {
         id: goBackSpy
         signalName: "goBack"
