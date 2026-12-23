@@ -37,6 +37,24 @@ TestCase {
         }
     }
 
+    Component {
+        id: buttonDrawerWindowComponent
+        ApplicationWindow {
+            property alias button: button
+            initialPage: Page {
+                headerTools: HeaderToolsLayout {
+                    title: "Drawer"
+                    drawerLevels: [
+                        Button {
+                            id: button
+                            text: "Drawer button"
+                        }
+                    ]
+                }
+            }
+        }
+    }
+
     function createWindow(component, width, height) {
         const window = createTemporaryObject(component, null, {width: width, height: height, visible: true})
         verify(!!window, "Object exists")
@@ -107,5 +125,22 @@ TestCase {
         const indicator = findIndicator(window.header)
         verify(indicator)
         verify(!indicator.visible)
+    }
+
+    // Nothing of the closed drawer shows at the top edge in portrait, not even the shadow below its button
+    function test_closedDrawerHidden() {
+        const window = createWindow(buttonDrawerWindowComponent, 400, 600)
+        verify(!drawerOpen(window))
+        const image = grabImage(window.contentItem)
+        const buttonCenter = window.button.mapToItem(window.contentItem, window.button.width / 2, 0).x
+        compare(String(image.pixel(buttonCenter, 0)), String(image.pixel(5, 0)))
+
+        window.header.slideDrawerTo(0)
+        tryVerify(function() { return drawerOpen(window) })
+        waitForRendering(window.contentItem)
+        const openImage = grabImage(window.contentItem)
+        const center = window.button.mapToItem(window.contentItem, window.button.width / 2, window.button.height / 2)
+        verify(String(openImage.pixel(center.x, center.y)) !== String(openImage.pixel(5, 0)),
+               "the open drawer shows the button")
     }
 }
