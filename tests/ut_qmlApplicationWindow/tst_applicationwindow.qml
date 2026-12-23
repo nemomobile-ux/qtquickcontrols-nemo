@@ -599,11 +599,18 @@ TestCase {
     // An async component loads only when its URL is new: a loaded type comes from the cache at once
     property int asyncLoads: 0
 
+    // The loader thread may finish a small file before createComponent() returns (status Ready or Error at once,
+    // seen under load). Try new URLs until one is still loading: its status stays Loading until the event loop runs.
     function asyncComponent(file) {
-        asyncLoads++
-        var component = Qt.createComponent(Qt.resolvedUrl(file) + "?load=" + asyncLoads, Component.Asynchronous)
-        compare(component.status, Component.Loading)
-        return component
+        for (let attempt = 0; attempt < 100; attempt++) {
+            asyncLoads++
+            let component = Qt.createComponent(Qt.resolvedUrl(file) + "?load=" + asyncLoads, Component.Asynchronous)
+            if (component.status === Component.Loading) {
+                return component
+            }
+            component.destroy()
+        }
+        fail("No asynchronous load of " + file + " was still loading after createComponent()")
     }
 
     function pushTarget(kind) {
