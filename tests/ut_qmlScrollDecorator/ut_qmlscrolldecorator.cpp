@@ -19,6 +19,7 @@
 
 #include "ut_qmlscrolldecorator.h"
 #include <QtGui/QColor>
+#include <QtQml/QQmlEngine>
 #include <QtQuick/QQuickItem>
 #include <QtTest/QtTest>
 #include <qmltest.h>
@@ -38,6 +39,27 @@ void Ut_QmlScrollDecorator::border()
     QVERIFY(border);
     QVERIFY(border->property("width").toReal() > 0);
     QCOMPARE(border->property("color").value<QColor>().alpha(), 128);
+    delete test;
+}
+
+// Theme colors are strings: the border must still have the background color of a theme that is not black
+void Ut_QmlScrollDecorator::borderColorOfTheme()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlScrollDecorator/test.qml");
+    QObject* theme = test->engine()->singletonInstance<QObject*>("Nemo", "Theme");
+    QVERIFY(theme);
+    bool loaded = false;
+    QMetaObject::invokeMethod(theme, "loadTheme", Q_RETURN_ARG(bool, loaded),
+        Q_ARG(QString, QString(SOURCE_DIR) + "/tests/ut_coreTheme/testTheme.json"));
+    QVERIFY(loaded);
+    QCOMPARE(theme->property("backgroundColor").toString(), QString("#444444"));
+
+    QObject* border = test->rootObject()->property("border").value<QObject*>();
+    QColor color = border->property("color").value<QColor>();
+    QCOMPARE(color.red(), 0x44);
+    QCOMPARE(color.green(), 0x44);
+    QCOMPARE(color.blue(), 0x44);
+    QCOMPARE(color.alpha(), 128);
     delete test;
 }
 

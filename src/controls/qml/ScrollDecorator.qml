@@ -44,7 +44,7 @@ Rectangle{
     color: Theme.accentColor
     // Keeps the bar apart from a selected item of the same color below it
     border.width: 1
-    border.color: Qt.rgba(Theme.backgroundColor.r, Theme.backgroundColor.g, Theme.backgroundColor.b, 0.5)
+    border.color: Qt.alpha(Theme.backgroundColor, 0.5)
 
     width: Theme.itemSpacingExtraSmall
     height: flickable && flickable.contentHeight > 0 ? (flickable.height * flickable.height / flickable.contentHeight) : 0
