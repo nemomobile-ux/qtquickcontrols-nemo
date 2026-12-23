@@ -228,6 +228,29 @@ TestCase {
         window.destroy()
     }
 
+    Component {
+        id: menuBackButtonWindowComponent
+        ApplicationWindow {
+            mainMenu: Item { }
+            initialPage: Page { }
+        }
+    }
+
+    // Beside the main menu the menu stands for the first page: the page chosen in the menu has no back button, a
+    // page pushed from it has one.
+    function test_backButtonBesideMainMenu() {
+        var window = createWindow(menuBackButtonWindowComponent, 1000, 500)
+        var page = window.pageStack.push(backButtonPageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        verify(window._isSideBySideMainMenuVisible())
+        compare(page.layout.children[0].visible, false)
+        var subPage = window.pageStack.push(backButtonPageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.depth, 3)
+        compare(subPage.layout.children[0].visible, true)
+        window.destroy()
+    }
+
     // The keyboard grows, for example for word suggestions, while the space for it is still animated.
     function test_keyboardGrowsDuringAnimation() {
         var window = createWindow(windowComponent, 400, 800)

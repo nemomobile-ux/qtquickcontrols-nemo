@@ -58,8 +58,10 @@ Item {
         }
 
         rotation: isUiPortrait ? 0 : 90
+        // Beside the main menu the menu stands for the first page: no back button on the page chosen in the menu
         visible: showBackButton && header && header.stackView && header.stackView.depth > 1
-                 && !(header.appWindow && header.appWindow.hasOwnProperty("_isSideBySideMainMenuVisible")
+                 && !(header.stackView.depth === 2 && header.appWindow
+                      && header.appWindow.hasOwnProperty("_isSideBySideMainMenuVisible")
                       && header.appWindow._isSideBySideMainMenuVisible())
 
         Image {
