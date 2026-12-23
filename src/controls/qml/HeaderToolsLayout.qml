@@ -39,6 +39,13 @@ Item {
     property bool showBackButton: false
     property int toolMeasure: Theme.itemHeightSmall
     height: toolMeasure
+
+    // The header is turned by -90 degrees in landscape: turn the tools back, as the back button
+    onToolsChanged: {
+        for (var i = 0; i < tools.length; i++) {
+            tools[i].rotation = Qt.binding(function() { return isUiPortrait ? 0 : 90 })
+        }
+    }
     Item {
         id: backButton
         width: opacity ? backButton.height : 0
