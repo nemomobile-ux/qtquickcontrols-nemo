@@ -66,7 +66,7 @@ ApplicationWindow {
             selected: index === mainList.openIndex && appWindow.pageStack.depth > 1
             onClicked: {
                 mainList.openIndex = index
-                appWindow.push(Qt.resolvedUrl(page))
+                appWindow.switchPage(Qt.resolvedUrl(page))
             }
         }
 

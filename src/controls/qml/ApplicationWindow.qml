@@ -80,9 +80,18 @@ NemoWindow {
 
     // Safe wrappers for StackView navigation:
     // - load/create failures show ErrorStackPage instead of passing an invalid item to the stack
-    // - while a side-by-side main menu is visible, push() switches content (push from root, replace thereafter) so the root item remains available for back/up navigation in portrait
     // push() returns the new page as StackView.push() does, or null while the component is still loading
     function push(url, params) {
+        return _pushPage(url, params, false)
+    }
+
+    // The main menu opens its pages with switchPage(). Beside the stack the menu stands for the first page: the chosen
+    // page replaces the pages above the first page, which stays for back navigation in portrait. Otherwise it pushes.
+    function switchPage(url, params) {
+        return _pushPage(url, params, true)
+    }
+
+    function _pushPage(url, params, fromMainMenu) {
         if (!params) {
             params = {}
         }
@@ -95,17 +104,9 @@ NemoWindow {
                 if (!page) {
                     console.warn("Error creating object from component", url, component.errorString())
                     item = pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
-                } else if (_isSideBySideMainMenuVisible()) {
+                } else if (fromMainMenu && _isSideBySideMainMenuVisible() && pageStack.depth > 1) {
                     _destroyWhenRemoved(page)
-                    // In side-by-side mode the menu stays visible as a panel, so navigation
-                    // switches the content view. Keep the root item below the selected content
-                    // (push from depth 1, replace thereafter) to preserve back/up navigation
-                    // when switching to portrait.
-                    if (pageStack.depth <= 1) {
-                        item = pageStack.push(page)
-                    } else {
-                        item = pageStack.replace(page)
-                    }
+                    item = pageStack.replace(pageStack.get(1), page)
                 } else {
                     _destroyWhenRemoved(page)
                     item = pageStack.push(page)
