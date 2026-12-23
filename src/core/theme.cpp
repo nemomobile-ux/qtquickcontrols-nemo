@@ -214,8 +214,10 @@ void Theme::updateScaleFactors()
     const qreal pixelRatio = screen ? screen->devicePixelRatio() : 1.0;
     m_sizeFactor = m_dpScaleFactor / pixelRatio;
 
-    // The density of the screen in physical pixels (LipstickSettings::exportScreenProperties()), also divided
-    const qreal dpi = MDConfItem("/lipstick/screen/primary/physicalDotsPerInch").value("1").toReal();
+    // The density of the screen in physical pixels (LipstickSettings::exportScreenProperties()), also divided.
+    // Without dconf (no session bus) the screen of the app tells it, in logical pixels.
+    const qreal screenDpi = screen ? screen->physicalDotsPerInch() * pixelRatio : 1.0;
+    const qreal dpi = MDConfItem("/lipstick/screen/primary/physicalDotsPerInch").value(screenDpi).toReal();
     m_mmScaleFactor = dpi / MillimetersPerInch / pixelRatio;
 }
 

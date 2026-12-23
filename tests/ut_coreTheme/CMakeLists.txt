@@ -20,5 +20,5 @@ target_link_libraries(ut_${TESTNAME}
 
 add_test(ut_${TESTNAME} ut_${TESTNAME})
 # An output scale of 2: the sizes must not double
-add_test(NAME ut_${TESTNAME}_scale2 COMMAND ut_${TESTNAME} sizesFollowDevicePixelRatio)
+add_test(NAME ut_${TESTNAME}_scale2 COMMAND ut_${TESTNAME} sizesFollowDevicePixelRatio mmWithoutLipstickValues)
 set_tests_properties(ut_${TESTNAME}_scale2 PROPERTIES ENVIRONMENT "QT_SCALE_FACTOR=2")

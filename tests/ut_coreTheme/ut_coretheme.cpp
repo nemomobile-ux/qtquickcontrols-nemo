@@ -38,9 +38,14 @@ QVariant MDConfItem::value() const
 
 // The screen density that dconf returns: 254 dots per inch are 10 pixels per millimeter. The other keys have their
 // default, so the values of the machine that runs the test don't matter.
+static bool lipstickScreenValues = true;
+
 QVariant MDConfItem::value(const QVariant& def) const
 {
-    return key() == "/lipstick/screen/primary/physicalDotsPerInch" ? QVariant(254) : def;
+    if (lipstickScreenValues && key() == "/lipstick/screen/primary/physicalDotsPerInch") {
+        return QVariant(254);
+    }
+    return def;
 }
 
 void Ut_CoreTheme::loadTheme()
@@ -123,6 +128,19 @@ void Ut_CoreTheme::sizesFollowDevicePixelRatio()
     // Not sizes: the fine tuning and the font weight stay
     QCOMPARE(theme.dpScaleFactor(), 1);
     QCOMPARE(theme.fontWeightLarge(), 22);
+}
+
+// Without the values of lipstick in dconf (no session bus in a CI container), mm() follows the density of the screen
+void Ut_CoreTheme::mmWithoutLipstickValues()
+{
+    lipstickScreenValues = false;
+    Theme theme;
+    lipstickScreenValues = true;
+
+    const float dotsPerMillimeter = QGuiApplication::primaryScreen()->physicalDotsPerInch() / 25.4;
+    QVERIFY(dotsPerMillimeter > 1);
+    QCOMPARE(theme.mm(1), dotsPerMillimeter);
+    QCOMPARE(theme.mmScaleFactor(), dotsPerMillimeter);
 }
 
 void Ut_CoreTheme::fontPathOfExistingFile()
