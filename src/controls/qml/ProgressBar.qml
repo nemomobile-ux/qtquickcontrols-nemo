@@ -44,36 +44,39 @@ ProgressBar {
         radius: 1
     }
 
-    contentItem: Rectangle {
+    // The control sizes its contentItem to its whole width: the filled part is a child of it
+    contentItem: Item {
         implicitHeight: Theme.itemHeightSmall/2
         implicitWidth: Theme.itemWidthLarge + Theme.itemWidthSmall
 
-        width: control.visualPosition * parent.width
-        height: parent.height
+        Rectangle {
+            width: control.indeterminate ? parent.width : control.visualPosition * parent.width
+            height: parent.height
 
-        color: Theme.accentColor
+            color: Theme.accentColor
 
-        Item {
-            anchors.fill: parent
-            anchors.margins: 1
-            visible: control.indeterminate
-            clip: true
+            Item {
+                anchors.fill: parent
+                anchors.margins: 1
+                visible: control.indeterminate
+                clip: true
 
-            Row {
-                Repeater {
-                    Rectangle {
-                        color: index % 2 ? Theme.fillDarkColor : Theme.accentColor
-                        width: Theme.itemHeightExtraSmall/3
-                        height: control.height*2
-                        rotation: 40
-                        y: -control.height/2
+                Row {
+                    Repeater {
+                        Rectangle {
+                            color: index % 2 ? Theme.fillDarkColor : Theme.accentColor
+                            width: Theme.itemHeightExtraSmall/3
+                            height: control.height*2
+                            rotation: 40
+                            y: -control.height/2
+                        }
+                        model: control.width/Theme.itemHeightExtraSmall*3+4
                     }
-                    model: control.width/Theme.itemHeightExtraSmall*3+4
-                }
-                XAnimator on x {
-                    from: -(Theme.itemHeightExtraSmall/3*2) ; to: 0
-                    loops: Animation.Infinite
-                    running: control.indeterminate
+                    XAnimator on x {
+                        from: -(Theme.itemHeightExtraSmall/3*2) ; to: 0
+                        loops: Animation.Infinite
+                        running: control.indeterminate
+                    }
                 }
             }
         }
