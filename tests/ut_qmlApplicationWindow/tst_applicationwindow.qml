@@ -367,6 +367,76 @@ TestCase {
     }
 
     Component {
+        id: formWindowComponent
+        ApplicationWindow {
+            property alias flickable: flickable
+            property alias topField: topField
+            property alias bottomField: bottomField
+            initialPage: Page {
+                Flickable {
+                    id: flickable
+                    anchors.fill: parent
+                    contentHeight: column.height
+                    Column {
+                        id: column
+                        width: parent.width
+                        TextField {
+                            id: topField
+                            width: parent.width
+                        }
+                        Item {
+                            width: parent.width
+                            height: 500
+                        }
+                        TextField {
+                            id: bottomField
+                            width: parent.width
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // A focused field that the keyboard would cover scrolls into view above the keyboard; a visible one stays.
+    function test_focusedFieldAboveKeyboard_data() {
+        return [
+            {tag: "field near the bottom", field: "bottomField", focusFirst: true, scrolls: true},
+            {tag: "field near the bottom, focused with the keyboard open", field: "bottomField", focusFirst: false,
+                scrolls: true},
+            {tag: "field at the top", field: "topField", focusFirst: true, scrolls: false}
+        ]
+    }
+
+    function test_focusedFieldAboveKeyboard(data) {
+        var window = createWindow(formWindowComponent, 400, 800)
+        var field = window[data.field]
+        var keyboardTop = 450
+        verify(field.mapToItem(null, 0, field.height).y <= window.height)
+        verify(window.bottomField.mapToItem(null, 0, 0).y > keyboardTop)
+        if (data.focusFirst) {
+            field.forceActiveFocus()
+            tryCompare(field, "activeFocus", true)
+        }
+        // Simulated keyboard rectangle, as in test_keyboardGrowsDuringAnimation
+        window.pageStack.imSize = window.height - keyboardTop
+        tryCompare(window.pageStack, "panelSize", window.height - keyboardTop)
+        if (!data.focusFirst) {
+            field.forceActiveFocus()
+            tryCompare(field, "activeFocus", true)
+        }
+        if (data.scrolls) {
+            tryVerify(function() { return field.mapToItem(null, 0, field.height).y <= keyboardTop })
+        } else {
+            wait(50)
+            compare(window.flickable.contentY, 0)
+        }
+        verify(field.mapToItem(null, 0, 0).y >= window.pageStack.mapToItem(null, 0, 0).y)
+        window.destroy()
+    }
+
+
+    Component {
         id: textFieldWindowComponent
         ApplicationWindow {
             property alias textField: field

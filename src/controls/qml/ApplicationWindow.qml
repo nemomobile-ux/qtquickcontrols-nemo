@@ -257,6 +257,36 @@ NemoWindow {
         return Math.max(0, Math.min(size, maxSize))
     }
 
+    // Scrolls the Flickable that holds the focused item, so that the keyboard doesn't cover the item.
+    // The keyboard space is taken from the page, so the item only has to fit into the Flickable.
+    function _showActiveFocusItem()
+    {
+        const item = stackView.Window.activeFocusItem
+        if (!item || stackView.panelSize <= 0) {
+            return
+        }
+        let parentItem = item.parent
+        while (parentItem && !(parentItem instanceof Flickable)) {
+            parentItem = parentItem.parent
+        }
+        const flickable = parentItem as Flickable
+        if (!flickable) {
+            return
+        }
+        const top = item.mapToItem(flickable.contentItem, 0, 0).y - Theme.itemSpacingMedium
+        const bottom = item.mapToItem(flickable.contentItem, 0, item.height).y + Theme.itemSpacingMedium
+        let contentY = flickable.contentY
+        if (bottom > contentY + flickable.height) {
+            contentY = bottom - flickable.height
+        }
+        if (top < contentY) {
+            contentY = top
+        }
+        const minContentY = flickable.originY - flickable.topMargin
+        const maxContentY = flickable.originY + flickable.contentHeight + flickable.bottomMargin - flickable.height
+        flickable.contentY = Math.max(minContentY, Math.min(contentY, maxContentY))
+    }
+
     function isOrientationAllowed(orientationToBeChecked)
     {
         var allowedOrientations = Qt.PortraitOrientation | Qt.LandscapeOrientation
@@ -535,6 +565,13 @@ NemoWindow {
 
                         previousImSize = imSize
                     }
+                    // The page has its final size when the space for the keyboard is complete
+                    onPanelSizeChanged: {
+                        if (panelSize > 0 && panelSize === imSize) {
+                            Qt.callLater(applicationWindow._showActiveFocusItem)
+                        }
+                    }
+                    Window.onActiveFocusItemChanged: Qt.callLater(applicationWindow._showActiveFocusItem)
                     clip: true
                     Component.onCompleted: {
                         stackInitialized = true
