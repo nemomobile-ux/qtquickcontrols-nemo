@@ -78,55 +78,83 @@ NemoWindow {
         page.StackView.removed.connect(function() { page.destroy() })
     }
 
-    // Safe wrappers for StackView navigation:
-    // - load/create failures show ErrorStackPage instead of passing an invalid item to the stack
+    // StackView resolves a relative url against the file of its caller. push() runs here in ApplicationWindow.qml, so
+    // it resolves the relative urls of its arguments here, against the caller's file from the JavaScript stack:
+    // frame 0 is this function, frame 1 push(), frame 2 the caller.
+    function _resolveForCaller(args) {
+        var frame = new Error().stack.split("\n")[2]
+        var caller = frame ? frame.match(/@(.+):\d+$/) : null
+        function resolve(value) {
+            var relative = typeof value === "string" && !/^([a-z][a-z0-9+.-]*:|\/)/i.test(value)
+            return relative && caller ? new URL(value, caller[1]).toString() : value
+        }
+        return args.map(function(value) { return Array.isArray(value) ? value.map(resolve) : resolve(value) })
+    }
+
+    // Creates the page of a url or a Component and passes it to done(page). When the page fails to load or to be
+    // created, the error is logged and done() gets ErrorStackPage with the error instead.
+    // Returns false while the component is still loading; done() is called when it has loaded.
+    function _createPage(target, properties, done) {
+        var component = target instanceof Component ? target : Qt.createComponent(target)
+
+        function finish() {
+            if (component.status === Component.Loading) {
+                return
+            }
+            component.statusChanged.disconnect(finish)
+
+            var page = null
+            if (component.status === Component.Ready) {
+                page = component.createObject(stackView, properties ? properties : {})
+                if (!page) {
+                    console.warn("Cannot create page", component.url, component.errorString())
+                }
+            } else {
+                console.warn("Cannot load page", component.url, component.errorString())
+            }
+            if (!page) {
+                page = Qt.createComponent(Qt.resolvedUrl("ErrorStackPage.qml"))
+                         .createObject(stackView, {error: component.errorString() || component.url.toString()})
+            }
+            if (component !== target) {
+                component.destroy()
+            }
+            _destroyWhenRemoved(page)
+            done(page)
+        }
+
+        if (component.status === Component.Loading) {
+            component.statusChanged.connect(finish)
+            return false
+        }
+        finish()
+        return true
+    }
+
+    // push() takes a url or a Component. A page that fails to load shows ErrorStackPage instead.
     // push() returns the new page as StackView.push() does, or null while the component is still loading
     function push(url, params) {
-        return _pushPage(url, params, false)
+        url = _resolveForCaller([url])[0]
+        var item = null
+        var loaded = _createPage(url, params, function(page) {
+            item = pageStack.pushItem(page)
+        })
+        return loaded ? item : null
     }
 
     // The main menu opens its pages with switchPage(). Beside the stack the menu stands for the first page: the chosen
     // page replaces the pages above the first page, which stays for back navigation in portrait. Otherwise it pushes.
     function switchPage(url, params) {
-        return _pushPage(url, params, true)
-    }
-
-    function _pushPage(url, params, fromMainMenu) {
-        if (!params) {
-            params = {}
-        }
-        var component = Qt.createComponent(url)
-
-        function finishPush() {
-            var item = null
-            if (component.status === Component.Ready) {
-                var page = component.createObject(pageStack, params)
-                if (!page) {
-                    console.warn("Error creating object from component", url, component.errorString())
-                    item = pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
-                } else if (fromMainMenu && _isSideBySideMainMenuVisible() && pageStack.depth > 1) {
-                    _destroyWhenRemoved(page)
-                    item = pageStack.replace(pageStack.get(1), page)
-                } else {
-                    _destroyWhenRemoved(page)
-                    item = pageStack.push(page)
-                }
-            } else if (component.status === Component.Error) {
-                console.warn("Error loading component", url, component.errorString())
-                item = pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
+        url = _resolveForCaller([url])[0]
+        var item = null
+        var loaded = _createPage(url, params, function(page) {
+            if (_isSideBySideMainMenuVisible() && pageStack.depth > 1) {
+                item = pageStack.replace(pageStack.get(1), page)
+            } else {
+                item = pageStack.pushItem(page)
             }
-
-            if (component.status !== Component.Loading) {
-                component.destroy()
-            }
-            return item
-        }
-
-        if (component.status === Component.Loading) {
-            component.statusChanged.connect(finishPush)
-            return null
-        }
-        return finishPush()
+        })
+        return loaded ? item : null
     }
 
     function pop() {
@@ -533,6 +561,37 @@ NemoWindow {
 
                 StackView {
                     id: stackView
+
+                    // StackView.push() of a url or a Component that fails to load leaves an empty entry on the stack
+                    // and shows nothing. Load the page here, so that a broken page shows ErrorStackPage.
+                    // Other arguments (items, several pages) go to StackView as they are.
+                    function push(target, properties, operation) {
+                        var args = applicationWindow._resolveForCaller(Array.prototype.slice.call(arguments))
+                        target = args[0]
+                        var op = stackView.depth === 0 ? StackView.Immediate : StackView.PushTransition
+                        if (args.length > 1 && typeof args[args.length - 1] === "number") {
+                            op = args.pop()
+                        }
+                        function isPropertyMap(value) {
+                            return value !== null && typeof value === "object" && !(value instanceof QtObject)
+                                    && Object.getPrototypeOf(value) === Object.prototype
+                        }
+                        // A url is a string or a url object
+                        var isPage = target instanceof Component || typeof target === "string"
+                                || (typeof target === "object" && target !== null && !(target instanceof Item)
+                                    && !Array.isArray(target) && !isPropertyMap(target))
+                        var onePage = args.length === 1
+                                || (args.length === 2 && (args[1] === undefined || isPropertyMap(args[1])))
+                        if (!isPage || !onePage) {
+                            return stackView.pushItems(Array.isArray(target) ? target : args, op)
+                        }
+                        var item = null
+                        var loaded = applicationWindow._createPage(target, args[1], function(page) {
+                            item = stackView.pushItem(page, {}, op)
+                        })
+                        return loaded ? item : null
+                    }
+
                     anchors.top: applicationWindow.isUiPortrait && toolBar.visible ? toolBar.bottom : parent.top
                     anchors.right: parent.right
                     anchors.left: applicationWindow.isUiPortrait || !toolBar.visible ? parent.left : toolBar.right
