@@ -78,9 +78,9 @@ NemoWindow {
         page.StackView.removed.connect(function() { page.destroy() })
     }
 
-    // StackView resolves a relative url against the file of its caller. push() runs here in ApplicationWindow.qml, so
-    // it resolves the relative urls of its arguments here, against the caller's file from the JavaScript stack:
-    // frame 0 is this function, frame 1 push(), frame 2 the caller.
+    // StackView resolves a relative url against the file of its caller. push() and replace() run here in
+    // ApplicationWindow.qml, so they resolve the relative urls of their arguments here, against the caller's file from
+    // the JavaScript stack: frame 0 is this function, frame 1 push() or replace(), frame 2 the caller.
     function _resolveForCaller(args) {
         var frame = new Error().stack.split("\n")[2]
         var caller = frame ? frame.match(/@(.+):\d+$/) : null
@@ -91,8 +91,8 @@ NemoWindow {
         return args.map(function(value) { return Array.isArray(value) ? value.map(resolve) : resolve(value) })
     }
 
-    // Creates the page of a url or a Component and passes it to done(page). When the page fails to load or to be
-    // created, the error is logged and done() gets ErrorStackPage with the error instead.
+    // Creates the page of a url or a Component and passes it to done(page, failed). When the page fails to load or to
+    // be created, the error is logged and done() gets ErrorStackPage with the error instead, and failed is true.
     // Returns false while the component is still loading; done() is called when it has loaded.
     function _createPage(target, properties, done) {
         var component = target instanceof Component ? target : Qt.createComponent(target)
@@ -112,7 +112,8 @@ NemoWindow {
             } else {
                 console.warn("Cannot load page", component.url, component.errorString())
             }
-            if (!page) {
+            var failed = !page
+            if (failed) {
                 page = Qt.createComponent(Qt.resolvedUrl("ErrorStackPage.qml"))
                          .createObject(stackView, {error: component.errorString() || component.url.toString()})
             }
@@ -120,7 +121,7 @@ NemoWindow {
                 component.destroy()
             }
             _destroyWhenRemoved(page)
-            done(page)
+            done(page, failed)
         }
 
         if (component.status === Component.Loading) {
@@ -161,68 +162,10 @@ NemoWindow {
         pageStack.pop()
     }
 
-    // Replaces the current stack item with a newly created page (or shows ErrorStackPage on failure).
+    // Replaces the current page with a page of a url or a Component, as pageStack.replace() does. A page that fails to
+    // load shows ErrorStackPage on top of the current page instead.
     function replace(url, params) {
-        if (!params) {
-            params = {}
-        }
-        var component = Qt.createComponent(url)
-
-        function finishReplace() {
-            if (component.status === Component.Ready) {
-                var page = component.createObject(pageStack, params)
-                if (!page) {
-                    console.warn("Error creating object from component", url, component.errorString())
-                    pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
-                } else {
-                    _destroyWhenRemoved(page)
-                    pageStack.replace(page)
-                }
-            } else if (component.status === Component.Error) {
-                console.warn("Error loading component", url, component.errorString())
-                pageStack.push(Qt.resolvedUrl("ErrorStackPage.qml"), {error: component.errorString()})
-            }
-
-            if (component.status !== Component.Loading) {
-                component.destroy()
-            }
-        }
-
-        if (component.status === Component.Loading) {
-            component.statusChanged.connect(finishReplace)
-        } else {
-            finishReplace()
-        }
-    }
-
-    Timer {
-        id: _errorTimer
-        property string errorString
-        interval: 50
-        repeat: false
-        onTriggered: {
-            pageStack.replace(Qt.resolvedUrl("ErrorStackPage.qml"), {error: errorString})
-            errorString = ""
-        }
-    }
-
-    Connections {
-        target: pageStack
-        function onBusyChanged(busy) {
-            if (_errorTimer.errorString && !pageStack.busy) {
-                _errorTimer.start()
-            }
-        }
-
-        function onCurrentItemChanged(currentItem) {
-            if (!pageStack.currentItem) {
-                return
-            }
-            var qmltype = pageStack.currentItem.toString()
-            if (qmltype.slice(0, 10) === "QQuickText") {
-                _errorTimer.errorString = pageStack.currentItem.text
-            }
-        }
+        return pageStack.replace(_resolveForCaller([url])[0], params)
     }
 
     function updateOrientation()
@@ -562,6 +505,18 @@ NemoWindow {
                 StackView {
                     id: stackView
 
+                    function _isPropertyMap(value) {
+                        return value !== null && typeof value === "object" && !(value instanceof QtObject)
+                                && Object.getPrototypeOf(value) === Object.prototype
+                    }
+
+                    // True for a url or a Component; a url is a string or a url object
+                    function _isPage(value) {
+                        return value instanceof Component || typeof value === "string"
+                                || (typeof value === "object" && value !== null && !(value instanceof Item)
+                                    && !Array.isArray(value) && !_isPropertyMap(value))
+                    }
+
                     // StackView.push() of a url or a Component that fails to load leaves an empty entry on the stack
                     // and shows nothing. Load the page here, so that a broken page shows ErrorStackPage.
                     // Other arguments (items, several pages) go to StackView as they are.
@@ -572,17 +527,9 @@ NemoWindow {
                         if (args.length > 1 && typeof args[args.length - 1] === "number") {
                             op = args.pop()
                         }
-                        function isPropertyMap(value) {
-                            return value !== null && typeof value === "object" && !(value instanceof QtObject)
-                                    && Object.getPrototypeOf(value) === Object.prototype
-                        }
-                        // A url is a string or a url object
-                        var isPage = target instanceof Component || typeof target === "string"
-                                || (typeof target === "object" && target !== null && !(target instanceof Item)
-                                    && !Array.isArray(target) && !isPropertyMap(target))
                         var onePage = args.length === 1
-                                || (args.length === 2 && (args[1] === undefined || isPropertyMap(args[1])))
-                        if (!isPage || !onePage) {
+                                || (args.length === 2 && (args[1] === undefined || _isPropertyMap(args[1])))
+                        if (!_isPage(target) || !onePage) {
                             return stackView.pushItems(Array.isArray(target) ? target : args, op)
                         }
                         var item = null
@@ -590,6 +537,58 @@ NemoWindow {
                             item = stackView.pushItem(page, {}, op)
                         })
                         return loaded ? item : null
+                    }
+
+                    // StackView.replace() of a url or a Component that fails to load only logs a warning; the user is
+                    // not told. Load the page here: a page that loads replaces the current page, a broken page shows
+                    // ErrorStackPage on top of it, so that back returns to the current page.
+                    // Other arguments (items, several pages) go to StackView as they are. As in StackView, a target
+                    // item in the stack before the page is replaced together with the pages above it; null is the
+                    // first page.
+                    function replace(page, properties, operation) {
+                        var args = applicationWindow._resolveForCaller(Array.prototype.slice.call(arguments))
+                        var op = stackView.depth === 0 ? StackView.Immediate : StackView.ReplaceTransition
+                        if (args.length > 1 && typeof args[args.length - 1] === "number") {
+                            op = args.pop()
+                        }
+                        var index = stackView.depth - 1
+                        if (args.length > 1 && args[0] === null) {
+                            index = 0
+                            args.shift()
+                        } else if (args.length > 1) {
+                            for (let i = 0; i < stackView.depth; i++) {
+                                if (args[0] === stackView.get(i, StackView.DontLoad)) {
+                                    index = i
+                                    args.shift()
+                                    break
+                                }
+                            }
+                        }
+                        function replaceFromIndex(pages, pageProperties) {
+                            if (index < stackView.depth - 1) {
+                                stackView.popToIndex(index, StackView.Immediate)
+                            }
+                            if (Array.isArray(pages)) {
+                                return stackView.replaceCurrentItem(pages, op)
+                            }
+                            return stackView.replaceCurrentItem(pages, pageProperties, op)
+                        }
+                        var source = args[0]
+                        var onePage = args.length === 1
+                                || (args.length === 2 && (args[1] === undefined || _isPropertyMap(args[1])))
+                        if (!_isPage(source) || !onePage) {
+                            return replaceFromIndex(Array.isArray(source) ? source : args)
+                        }
+                        var result = null
+                        var loaded = applicationWindow._createPage(source, args[1], function(newPage, failed) {
+                            if (failed) {
+                                result = stackView.pushItem(newPage, {}, op === StackView.Immediate
+                                                            ? StackView.Immediate : StackView.PushTransition)
+                            } else {
+                                result = replaceFromIndex(newPage, {})
+                            }
+                        })
+                        return loaded ? result : null
                     }
 
                     anchors.top: applicationWindow.isUiPortrait && toolBar.visible ? toolBar.bottom : parent.top

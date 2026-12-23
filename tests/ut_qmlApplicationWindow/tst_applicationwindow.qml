@@ -190,7 +190,8 @@ TestCase {
         return [
             {tag: "pop", replace: false, stack: false},
             {tag: "replace", replace: true, stack: false},
-            {tag: "pageStack.push, pop", replace: false, stack: true}
+            {tag: "pageStack.push, pop", replace: false, stack: true},
+            {tag: "pageStack.replace", replace: true, stack: true}
         ]
     }
 
@@ -204,7 +205,9 @@ TestCase {
         tryCompare(window.pageStack, "busy", false)
         compare(window.pageStack.depth, 2)
         compare(window.destroyedPages, 0)
-        if (data.replace) {
+        if (data.replace && data.stack) {
+            window.pageStack.replace(Qt.resolvedUrl("TestPage.qml"))
+        } else if (data.replace) {
             window.replace(Qt.resolvedUrl("TestPage.qml"))
         } else {
             window.pop()
@@ -700,8 +703,10 @@ TestCase {
     // A relative url is relative to the file of the caller, as in StackView
     function test_pushRelativeUrl_data() {
         return [
-            {tag: "pageStack.push", via: "pageStack.push"},
-            {tag: "window.push", via: "window.push"}
+            {tag: "pageStack.push", via: "pageStack.push", depth: 3},
+            {tag: "window.push", via: "window.push", depth: 3},
+            {tag: "pageStack.replace", via: "pageStack.replace", depth: 2},
+            {tag: "window.replace", via: "window.replace", depth: 2}
         ]
     }
 
@@ -712,7 +717,7 @@ TestCase {
         tryCompare(stack, "busy", false)
         var page = pushingPage.open(data.via)
         tryCompare(stack, "busy", false)
-        compare(stack.depth, 3)
+        compare(stack.depth, data.depth)
         compare(stack.currentItem, page)
         compare(page.objectName, "relativePage")
         window.destroy()
@@ -738,6 +743,115 @@ TestCase {
         compare(stack.currentItem, page)
         stack.pop(null, Controls.StackView.Immediate)
         compare(stack.depth, 1)
+        verify(ownPage, "An item that the stack did not create is not destroyed")
+        window.destroy()
+        ownPage.destroy()
+    }
+
+    // A page that fails to load in replace() shows the error page on top of the current page: back returns to it.
+    // replace() returns the error page, or null while the component is still loading.
+    function test_brokenReplace_data() {
+        var rows = []
+        var kinds = [
+            {kind: "broken url", error: "MissingType", async: false},
+            {kind: "missing url", error: "MissingPage.qml", async: false},
+            {kind: "broken component", error: "MissingType", async: false},
+            {kind: "component that cannot be created", error: "needed", async: false},
+            {kind: "async broken component", error: "MissingType", async: true}
+        ]
+        for (let i = 0; i < kinds.length; i++) {
+            for (let via of ["pageStack.replace", "window.replace"]) {
+                rows.push({tag: via + ", " + kinds[i].kind, via: via, kind: kinds[i].kind, error: kinds[i].error,
+                           async: kinds[i].async})
+            }
+        }
+        return rows
+    }
+
+    function test_brokenReplace(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+        var secondPage = stack.push(Qt.resolvedUrl("TestPage.qml"), undefined, Controls.StackView.Immediate)
+        compare(stack.depth, 2)
+        ignoreWarning(new RegExp("Cannot (load|create) page .*" + data.error))
+        var target = pushTarget(data.kind)
+        var page = data.via === "window.replace" ? window.replace(target) : stack.replace(target)
+        if (data.async) {
+            compare(page, null)
+            tryVerify(function() { return stack.currentItem && stack.currentItem !== secondPage })
+            page = stack.currentItem
+        }
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, 3)
+        compare(stack.currentItem, page)
+        verify(String(page.error).indexOf(data.error) >= 0, "The error page shows the reason: " + page.error)
+
+        var backButton = page.headerTools.children[0]
+        tryCompare(backButton, "visible", true)
+        mouseClick(backButton)
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, 2)
+        compare(stack.currentItem, secondPage)
+        window.destroy()
+    }
+
+    // A component that is still loading: replace() returns null and the page comes when it is ready
+    function test_replaceAsyncPage_data() {
+        return [
+            {tag: "pageStack.replace", via: "pageStack.replace"},
+            {tag: "window.replace", via: "window.replace"}
+        ]
+    }
+
+    function test_replaceAsyncPage(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+        var firstPage = stack.currentItem
+        var target = pushTarget("async page")
+        var page = data.via === "window.replace" ? window.replace(target, {window: window})
+                                                 : stack.replace(target, {window: window})
+        compare(page, null)
+        tryVerify(function() { return stack.currentItem && stack.currentItem !== firstPage })
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, 1)
+        compare(stack.currentItem.window, window)
+        window.destroy()
+    }
+
+    // The other forms of StackView.replace() still work: an operation, an Item, several pages, a target
+    function test_replaceForms() {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+
+        var page = stack.replace(Qt.resolvedUrl("TestPage.qml"), undefined, Controls.StackView.Immediate)
+        verify(page)
+        compare(stack.busy, false)
+        compare(stack.depth, 1)
+        compare(stack.currentItem, page)
+
+        var ownPage = ownPageComponent.createObject(testCase)
+        compare(stack.replace(ownPage, {objectName: "own"}, Controls.StackView.Immediate), ownPage)
+        compare(ownPage.objectName, "own")
+        compare(stack.depth, 1)
+
+        // A target: the target and the pages above it are replaced
+        stack.push(ownPageComponent, {}, Controls.StackView.Immediate)
+        stack.push(ownPageComponent, {}, Controls.StackView.Immediate)
+        compare(stack.depth, 3)
+        page = stack.replace(stack.get(1), Qt.resolvedUrl("TestPage.qml"), {window: window},
+                             Controls.StackView.Immediate)
+        compare(stack.depth, 2)
+        compare(stack.get(0), ownPage)
+        compare(stack.currentItem, page)
+        compare(page.window, window)
+
+        // null is the first page; several pages
+        page = stack.replace(null, [ownPageComponent, Qt.resolvedUrl("TestPage.qml"), {window: window}],
+                             Controls.StackView.Immediate)
+        compare(stack.depth, 2)
+        compare(stack.currentItem, page)
+        compare(page.window, window)
+        verify(stack.get(0) !== ownPage)
         verify(ownPage, "An item that the stack did not create is not destroyed")
         window.destroy()
         ownPage.destroy()
