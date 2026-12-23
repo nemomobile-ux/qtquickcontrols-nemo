@@ -137,6 +137,40 @@ Item {
     property real closedX: - drawer.width
     property real closedCoord: appWindow.isUiPortrait ? closedY : closedX
 
+    // The drawer shows, also while it slides
+    readonly property bool drawerOpen: (appWindow.isUiPortrait ? y : x) > closedCoord
+    // 0 closed, 1 open
+    readonly property real drawerOpenFraction: closedCoord < 0
+                                               ? Math.min(1, ((appWindow.isUiPortrait ? y : x) - closedCoord) / -closedCoord)
+                                               : 0
+
+    // A drag on the page while the drawer is open (the scrim of ApplicationWindow) pushes the drawer back with the
+    // finger: delta is the move toward the drawer side (negative = up in portrait, left in landscape).
+    property real pageDragStartCoord: 0
+
+    function startPageDrag() {
+        slidingAnim.stop()
+        pageDragStartCoord = appWindow.isUiPortrait ? y : x
+    }
+
+    function movePageDrag(delta) {
+        const coord = Math.max(closedCoord, Math.min(pageDragStartCoord, pageDragStartCoord + delta))
+        if (appWindow.isUiPortrait) {
+            y = coord
+        } else {
+            x = coord
+        }
+    }
+
+    // A tap or a swipe toward the drawer side by a third of the drawer closes it, anything else leaves it open
+    function endPageDrag(delta, swiped) {
+        if (!swiped || delta < closedCoord / 3) {
+            slideDrawerTo(closedCoord)
+        } else {
+            slideDrawerTo(pageDragStartCoord)
+        }
+    }
+
     property double speedBumpThreshold: 3/5
 
     //those properties are initialized when the header is created
