@@ -219,6 +219,40 @@ TestCase {
         window.destroy()
     }
 
+    // The main menu opens its pages with switchPage(), a page opens its sub-pages with push(). Beside the menu
+    // (landscape) the chosen page replaces the pages above the first page; a sub-page is pushed, so the page below it
+    // stays for back. In portrait the menu is on the first page and every page is pushed.
+    function test_mainMenuSwitchesPage_data() {
+        return [
+            {tag: "landscape", width: 1000, height: 500, besideMenu: true, depths: [2, 3, 2]},
+            {tag: "portrait", width: 500, height: 1000, besideMenu: false, depths: [2, 3, 4]}
+        ]
+    }
+
+    function test_mainMenuSwitchesPage(data) {
+        var window = createWindow(menuWindowComponent, data.width, data.height)
+        compare(window._isSideBySideMainMenuVisible(), data.besideMenu)
+        var firstPage = window.pageStack.currentItem
+
+        var menuPage = window.switchPage(Qt.resolvedUrl("TestPage.qml"))
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.depth, data.depths[0])
+        compare(window.pageStack.currentItem, menuPage)
+
+        var subPage = window.push(Qt.resolvedUrl("TestPage.qml"))
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.depth, data.depths[1])
+        compare(window.pageStack.currentItem, subPage)
+        compare(window.pageStack.get(1), menuPage)
+
+        var otherPage = window.switchPage(Qt.resolvedUrl("TestPage.qml"))
+        tryCompare(window.pageStack, "busy", false)
+        compare(window.pageStack.depth, data.depths[2])
+        compare(window.pageStack.currentItem, otherPage)
+        compare(window.pageStack.get(0), firstPage)
+        window.destroy()
+    }
+
     // Beside the menu there is enough space for the page, also in a small window or at a large scale
     function test_mainMenuLeavesSpace() {
         var window = createWindow(menuWindowComponent, 600, 400)
