@@ -77,7 +77,12 @@ Item {
         MouseArea {
             id: backmouse
             anchors.fill: parent
-            anchors.margins: -Theme.itemSpacingSmall
+            // Larger than the button along the bar only: across it the button fills the bar, more would reach the page.
+            // The button is turned back upright in landscape, so there the bar runs along its y axis.
+            anchors.leftMargin: toolsLayoutItem.isUiPortrait ? -Theme.itemSpacingSmall : 0
+            anchors.rightMargin: toolsLayoutItem.isUiPortrait ? -Theme.itemSpacingSmall : 0
+            anchors.topMargin: toolsLayoutItem.isUiPortrait ? 0 : -Theme.itemSpacingSmall
+            anchors.bottomMargin: toolsLayoutItem.isUiPortrait ? 0 : -Theme.itemSpacingSmall
             onClicked: header && header.stackView && header.stackView.pop()
         }
     }
