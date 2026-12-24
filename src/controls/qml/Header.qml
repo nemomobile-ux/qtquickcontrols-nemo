@@ -191,8 +191,10 @@ Item {
             if (changeToolsLayoutAnim.running) {
                 changeToolsLayoutAnim.complete()
             }
-            // The page is faded out while the window rotates, a fade of the header would follow it as a second flick
-            if (header.stackView.orientationTransitionRunning) {
+            // The page is faded out while the window rotates, a fade of the header would follow it as a second flick.
+            // Without a page transition (after the back gesture, or an Immediate operation) the page has already
+            // changed; during a fade the header would have no tools for a moment, and a tap on it would be lost.
+            if (header.stackView.orientationTransitionRunning || !header.stackView.busy) {
                 header.closeDrawer()
                 header.updateHeaderTools()
                 header.propagateHeaderReference()

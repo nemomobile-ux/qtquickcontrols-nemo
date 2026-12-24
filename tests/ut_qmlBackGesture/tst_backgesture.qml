@@ -48,6 +48,9 @@ TestCase {
         Page {
             id: clickablePage
             property int clicks: 0
+            headerTools: HeaderToolsLayout {
+                showBackButton: true
+            }
             MouseArea {
                 anchors.fill: parent
                 onClicked: clickablePage.clicks++
@@ -260,6 +263,32 @@ TestCase {
         fuzzyCompare(secondPage.x, -stackWidth / 2, 1)
         fuzzyCompare(window.firstPage.x, stackWidth / 6, 1)
         mouseRelease(window.contentItem, point.x, point.y)
+        tryCompare(window.pageStack, "depth", 1)
+    }
+
+    // A tap on the back button right after a back gesture goes back again: the header shows the tools of the new page
+    // at once, the page has already moved.
+    function test_backButtonAfterGesture_data() {
+        return [
+            {tag: "portrait", width: 400, height: 600},
+            {tag: "landscape", width: 600, height: 400}
+        ]
+    }
+
+    function test_backButtonAfterGesture(data) {
+        openWindow(windowComponent, data.width, data.height)
+        var thirdPage = window.pageStack.push(pageComponent)
+        tryCompare(window.pageStack, "busy", false)
+        tryCompare(window.header, "opacity", 1)
+        var point = dragFromEdge(window.pageStack.width / 2)
+        mouseRelease(window.contentItem, point.x, point.y)
+        tryCompare(window.pageStack, "depth", 2)
+        compare(window.pageStack.currentItem, secondPage)
+
+        var backButton = secondPage.headerTools.children[0]
+        verify(backButton.visible, "The back button of the second page is shown")
+        var center = backButton.mapToItem(null, backButton.width / 2, backButton.height / 2)
+        mouseClick(window.contentItem, center.x, center.y)
         tryCompare(window.pageStack, "depth", 1)
     }
 }
