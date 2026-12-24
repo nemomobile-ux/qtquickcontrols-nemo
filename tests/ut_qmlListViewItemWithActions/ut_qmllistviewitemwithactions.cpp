@@ -18,6 +18,7 @@
  */
 
 #include "ut_qmllistviewitemwithactions.h"
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QtTest/QtTest>
 #include <qmltest.h>
@@ -90,6 +91,31 @@ void Ut_QmlListViewItemWithActions::themeIconColorized()
     const QColor textColor = test->rootObject()->property("textColor").value<QColor>();
     QCOMPARE(iconColor(test, "colorized"), textColor);
     QCOMPARE(iconColor(test, "notColorized"), QColor(Qt::black));
+    delete test;
+}
+
+// An icon file is painted in the text color too: a white icon shows on the white background of a light theme
+void Ut_QmlListViewItemWithActions::fileIconColorized()
+{
+    QImage icon(64, 64, QImage::Format_ARGB32);
+    icon.fill(Qt::white);
+    const QString iconPath = m_themeDir.path() + "/white.png";
+    QVERIFY(icon.save(iconPath));
+
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/fileicon.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QObject* theme = test->engine()->singletonInstance<QObject*>("Nemo", "Theme");
+    QVERIFY(theme);
+    bool loaded = false;
+    QMetaObject::invokeMethod(theme, "loadTheme", Q_RETURN_ARG(bool, loaded),
+        Q_ARG(QString, QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json"));
+    QVERIFY(loaded);
+    QCOMPARE(theme->property("textColor").value<QColor>(), QColor(Qt::black));
+
+    test->rootObject()->setProperty("fileIcon", QUrl::fromLocalFile(iconPath).toString());
+    QTest::qWait(500);
+    QCOMPARE(iconColor(test, "colorized"), QColor(Qt::black));
+    QCOMPARE(iconColor(test, "notColorized"), QColor(Qt::white));
     delete test;
 }
 
