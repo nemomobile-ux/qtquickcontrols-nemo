@@ -33,6 +33,8 @@ Item {
     property int viewLeftMargin: 0
 
     property bool activated: false
+    // The item in the middle of an open roller; currentIndex follows it when the roller stops or closes
+    readonly property int highlightedIndex: view.currentIndex
 
     signal clicked();
     signal select(int currentItem);
@@ -101,8 +103,9 @@ Item {
 
         snapMode: PathView.SnapToItem
 
-        onCurrentIndexChanged: {
-            if (glacierRoller.activated && glacierRoller.currentIndex !== currentIndex) {
+        // The item in the middle becomes the choice when the roller stops, not each item that passes by
+        onMovementEnded: {
+            if (glacierRoller.activated) {
                 glacierRoller.currentIndex = currentIndex
             }
         }
@@ -160,6 +163,7 @@ Item {
         }
         else
         {
+            currentIndex = view.currentIndex
             view.highlightRangeMode = PathView.NoHighlightRange
             view.snapMode = PathView.NoSnap
             deActivateAnimations.start()
