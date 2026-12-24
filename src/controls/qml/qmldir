@@ -18,6 +18,7 @@ GlacierRoller 2.0 GlacierRoller.qml
 GlacierRollerItem 2.0 GlacierRollerItem.qml
 IconButton 2.0 IconButton.qml
 DatePicker 2.0 DatePicker.qml
+ErrorStackPage 2.0 ErrorStackPage.qml
 TimePicker 2.0 TimePicker.qml
 ToolButton 2.0 ToolButton.qml
 ScrollDecorator 2.0 ScrollDecorator.qml

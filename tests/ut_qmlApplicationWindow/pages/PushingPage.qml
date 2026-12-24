@@ -8,6 +8,10 @@ Page {
     function open(via) {
         if (via === "window.push") {
             return window.push("RelativePage.qml")
+        } else if (via === "window.replace") {
+            return window.replace("RelativePage.qml")
+        } else if (via === "pageStack.replace") {
+            return window.pageStack.replace("RelativePage.qml")
         }
         return window.pageStack.push("RelativePage.qml")
     }
