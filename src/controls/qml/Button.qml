@@ -163,8 +163,7 @@ Button {
         \internal
         Colours, derived from the Theme. A coloured gradient starts at the
         variant colour; its other stops scale the HSL saturation and
-        lightness of that colour. The destructive red is the one colour
-        without a Theme token.
+        lightness of that colour.
     */
     QtObject {
         id: colors
@@ -176,8 +175,7 @@ Button {
         readonly property real pressedBottomLightness: 0.356
         readonly property real lightBottom: 1.09
         readonly property real lightBottomDisabled: 1.04
-        readonly property color destructive: "#e13535"
-        readonly property color variant: control.destructive ? destructive : Theme.accentColor
+        readonly property color variant: control.destructive ? Theme.destructiveColor : Theme.accentColor
         readonly property color light: Theme.backgroundAccentColor
         readonly property color shade: Theme.fillDarkColor
         // Light buttons run from light to slightly darker light. Coloured

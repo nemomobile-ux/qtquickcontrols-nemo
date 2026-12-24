@@ -70,6 +70,7 @@ class Theme : public QObject {
     Q_PROPERTY(QString textColor READ textColor NOTIFY themeUpdated)
     Q_PROPERTY(QString backgroundColor READ backgroundColor NOTIFY themeUpdated)
     Q_PROPERTY(QString backgroundAccentColor READ backgroundAccentColor NOTIFY themeUpdated)
+    Q_PROPERTY(QString destructiveColor READ destructiveColor NOTIFY themeUpdated)
     Q_PROPERTY(QString themePath READ themePath NOTIFY themeUpdated)
 
 public:
@@ -121,6 +122,7 @@ public:
     QString textColor() const { return m_textColor; }
     QString backgroundColor() const { return m_backgroundColor; }
     QString backgroundAccentColor() const { return m_backgroundAccentColor; }
+    QString destructiveColor() const { return m_destructiveColor; }
     qreal iconSizeLauncher() const { return m_iconSizeLauncher; }
     QString themePath() const { return m_theme; }
 
@@ -175,6 +177,7 @@ private:
     QString m_textColor; // #ffffff
     QString m_backgroundColor; // #000000
     QString m_backgroundAccentColor; // #ffffff
+    QString m_destructiveColor; // #e13535
 
     QString m_theme;
 

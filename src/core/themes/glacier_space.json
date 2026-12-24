@@ -29,5 +29,6 @@
     "fillDarkColor" : "#1b2238",
     "textColor" : "#ffffff",
     "backgroundColor" : "#05070f",
-    "backgroundAccentColor" : "#ffffff"
+    "backgroundAccentColor" : "#ffffff",
+    "destructiveColor" : "#e13535"
 }
