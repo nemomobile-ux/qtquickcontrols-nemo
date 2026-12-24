@@ -60,6 +60,13 @@ TextField {
         id: editMenuHandler
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchScreen
         acceptedButtons: Qt.RightButton | Qt.LeftButton
+        // The handler sees the press before the text field does: a double click selects the word only after it
+        property bool selectedAtPress: false
+        onPressedChanged: {
+            if (pressed) {
+                selectedAtPress = control.selectedText.length > 0
+            }
+        }
         onLongPressed: {
             control.forceActiveFocus()
             var pos = control.positionAt(editMenuHandler.point.position.x, editMenuHandler.point.position.y)
@@ -74,13 +81,23 @@ TextField {
                 control.selectAll()
         }
         onTapped: function(eventPoint, button) {
+            // A double tap selects the word under the finger, as a double click does with a mouse
+            if (button !== Qt.RightButton && tapCount === 2) {
+                // Commit the word that the keyboard is still composing, so that the selection covers the final text
+                Qt.inputMethod.commit()
+                control.forceActiveFocus()
+                control.cursorPosition = control.positionAt(eventPoint.position.x, eventPoint.position.y)
+                control.selectWord()
+                return
+            }
+
             if (button === Qt.RightButton) {
                 control.forceActiveFocus()
                 editMenu.popup()
                 return
             }
 
-            if (button === Qt.LeftButton && control.selectedText.length > 0) {
+            if (button === Qt.LeftButton && selectedAtPress && control.selectedText.length > 0) {
                 var pos = control.positionAt(eventPoint.position.x, eventPoint.position.y)
                 if (pos >= control.selectionStart && pos <= control.selectionEnd) {
                     var selStart = control.selectionStart

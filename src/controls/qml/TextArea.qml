@@ -55,6 +55,19 @@ TextArea {
         }
     }
 
+    // As in TextField: a double tap selects the word under the finger
+    TapHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchScreen
+        onTapped: function(eventPoint) {
+            if (tapCount === 2) {
+                Qt.inputMethod.commit()
+                control.forceActiveFocus()
+                control.cursorPosition = control.positionAt(eventPoint.position.x, eventPoint.position.y)
+                control.selectWord()
+            }
+        }
+    }
+
     // As in TextField: no box, a line under the text
     background: Item {
         implicitHeight: Theme.itemHeightSmall
