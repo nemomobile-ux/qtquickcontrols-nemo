@@ -10,6 +10,7 @@ add_executable(ut_${TESTNAME}
     ${SRC}
     test.qml
     actions.qml
+    pressed.qml
     icon.qml
     fileicon.qml)
 

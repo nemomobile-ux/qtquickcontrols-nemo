@@ -152,7 +152,8 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: "#11ffffff"
+            color: Theme.textColor
+            opacity: 0.07
             visible: mouse.pressed
         }
 
