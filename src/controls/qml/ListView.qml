@@ -159,28 +159,27 @@ ListView {
     }
 
     Keys.onReturnPressed: function(event) {
-        activateCurrentItem()
-        event.accepted = true
+        event.accepted = activateCurrentItem()
     }
 
     Keys.onEnterPressed: function(event) {
-        activateCurrentItem()
-        event.accepted = true
+        event.accepted = activateCurrentItem()
     }
 
     Keys.onSpacePressed: function(event) {
-        activateCurrentItem()
-        event.accepted = true
+        event.accepted = activateCurrentItem()
     }
 
+    // Returns false without a current item, so that the key goes on to the window (Return goes back)
     function activateCurrentItem() {
         if (currentIndex < 0 || !currentItem) {
-            return
+            return false
         }
 
         if (currentItem.clicked !== undefined) {
             currentItem.clicked()
         }
+        return true
     }
 }
 

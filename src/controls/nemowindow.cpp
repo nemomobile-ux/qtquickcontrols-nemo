@@ -81,6 +81,14 @@ Qt::ScreenOrientation NemoWindow::primaryOrientation() const
 
 void NemoWindow::keyPressEvent(QKeyEvent* event)
 {
+    // The focused item gets the key first: a picture viewer may take Left for the previous picture. Only a key that
+    // no item took goes back.
+    event->ignore();
+    QQuickWindow::keyPressEvent(event);
+    if (event->isAccepted()) {
+        return;
+    }
+
     switch (event->key()) {
     case Qt::Key_Escape:
     case Qt::Key_Return:
@@ -100,6 +108,7 @@ void NemoWindow::keyPressEvent(QKeyEvent* event)
                 || event->key() == Qt::Key_Enter
                 || event->key() == Qt::Key_Left;
             if (!(isEditKey && textInputFocused)) {
+                event->accept();
                 emit goBack();
             }
         }
@@ -107,7 +116,6 @@ void NemoWindow::keyPressEvent(QKeyEvent* event)
     default:
         break;
     }
-    QQuickWindow::keyPressEvent(event);
 }
 
 bool NemoWindow::allowExtendedEvents() const
