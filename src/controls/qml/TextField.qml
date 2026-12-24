@@ -60,15 +60,37 @@ TextField {
         id: editMenuHandler
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchScreen
         acceptedButtons: Qt.RightButton | Qt.LeftButton
-        // The handler sees the press before the text field does: a double click selects the word only after it
-        property bool selectedAtPress: false
+        // The handler sees the press before the text field does: the press clears the selection, and a double click
+        // selects the word only after it
+        property int selectionStartAtPress: 0
+        property int selectionEndAtPress: 0
         onPressedChanged: {
             if (pressed) {
-                selectedAtPress = control.selectedText.length > 0
+                selectionStartAtPress = control.selectionStart
+                selectionEndAtPress = control.selectionEnd
             }
         }
+
+        // Whether the point was on the selection that existed before the press
+        function insidePressSelection(position) {
+            var pos = control.positionAt(position.x, position.y)
+            return selectionEndAtPress > selectionStartAtPress
+                && pos >= selectionStartAtPress
+                && pos <= selectionEndAtPress
+        }
+
+        // Selects the text that was selected before the press again and opens the edit menu for it
+        function openMenuOnSelection() {
+            control.select(selectionStartAtPress, selectionEndAtPress)
+            control.openEditMenu()
+        }
+
         onLongPressed: {
             control.forceActiveFocus()
+            if (insidePressSelection(editMenuHandler.point.position)) {
+                openMenuOnSelection()
+                return
+            }
             var pos = control.positionAt(editMenuHandler.point.position.x, editMenuHandler.point.position.y)
             var atSelection = control.selectedText.length > 0
                 && pos >= control.selectionStart
@@ -97,16 +119,20 @@ TextField {
                 return
             }
 
-            if (button === Qt.LeftButton && selectedAtPress && control.selectedText.length > 0) {
-                var pos = control.positionAt(eventPoint.position.x, eventPoint.position.y)
-                if (pos >= control.selectionStart && pos <= control.selectionEnd) {
-                    var selStart = control.selectionStart
-                    var selEnd = control.selectionEnd
-                    editMenu.popup()
-                    Qt.callLater(function() { control.select(selStart, selEnd) })
-                }
+            // A click or a tap on the selection opens the edit menu (a touch tap has no button)
+            if (insidePressSelection(eventPoint.position)) {
+                openMenuOnSelection()
             }
         }
+    }
+
+    // Opens the edit menu under the selection and its handles (a touch has no mouse cursor to place it at); the menu
+    // takes the focus, which would clear the selection
+    function openEditMenu() {
+        var selStart = control.selectionStart
+        var selEnd = control.selectionEnd
+        editMenu.popup(control, control.positionToRectangle(selStart).x, control.height + Theme.itemSpacingSmall)
+        Qt.callLater(function() { control.select(selStart, selEnd) })
     }
 
     Menu {
@@ -185,15 +211,27 @@ TextField {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -Theme.itemSpacingSmall
+            // A tap or a long press on a handle opens the edit menu; a drag moves this end of the selection
+            property bool dragged: false
             preventStealing: true
-            onPressed: function(mouse) { mouse.accepted = true; control.forceActiveFocus() }
+            onPressed: function(mouse) { mouse.accepted = true; dragged = false; control.forceActiveFocus() }
+            onClicked: {
+                if (!dragged)
+                    control.openEditMenu()
+            }
+            onPressAndHold: {
+                if (!dragged)
+                    control.openEditMenu()
+            }
             onPositionChanged: function(mouse) {
                 var p = selectionStartHandle.mapToItem(control, mouse.x, mouse.y)
                 var textY = control.positionToRectangle(control.selectionStart).y
                     + control.positionToRectangle(control.selectionStart).height / 2
                 var pos = Math.max(0, Math.min(control.positionAt(p.x, textY), control.selectionEnd - 1))
-                if (pos !== control.selectionStart)
+                if (pos !== control.selectionStart) {
+                    dragged = true
                     control.select(pos, control.selectionEnd)
+                }
             }
         }
     }
@@ -212,15 +250,27 @@ TextField {
         MouseArea {
             anchors.fill: parent
             anchors.margins: -Theme.itemSpacingSmall
+            // A tap or a long press on a handle opens the edit menu; a drag moves this end of the selection
+            property bool dragged: false
             preventStealing: true
-            onPressed: function(mouse) { mouse.accepted = true; control.forceActiveFocus() }
+            onPressed: function(mouse) { mouse.accepted = true; dragged = false; control.forceActiveFocus() }
+            onClicked: {
+                if (!dragged)
+                    control.openEditMenu()
+            }
+            onPressAndHold: {
+                if (!dragged)
+                    control.openEditMenu()
+            }
             onPositionChanged: function(mouse) {
                 var p = selectionEndHandle.mapToItem(control, mouse.x, mouse.y)
                 var textY = control.positionToRectangle(control.selectionEnd).y
                     + control.positionToRectangle(control.selectionEnd).height / 2
                 var pos = Math.max(control.selectionStart + 1, Math.min(control.positionAt(p.x, textY), control.text.length))
-                if (pos !== control.selectionEnd)
+                if (pos !== control.selectionEnd) {
+                    dragged = true
                     control.select(control.selectionStart, pos)
+                }
             }
         }
     }
