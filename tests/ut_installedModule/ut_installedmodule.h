@@ -26,6 +26,7 @@ private slots:
     void initTestCase();
     void types_data();
     void types();
+    void versions();
     void brokenPage();
 };
 

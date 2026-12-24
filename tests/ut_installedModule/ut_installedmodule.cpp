@@ -25,9 +25,8 @@
 #include <QQuickWindow>
 #include <QtTest/QtTest>
 
-// The other tests load the modules of the build tree, where CMake writes the qmldir files. An installed system
-// gets the hand-written qmldir files and the QML files from the source tree instead. This test installs the
-// project into a folder and loads the modules from there.
+// The other tests load the modules of the build tree. This test installs the project into a folder and loads the
+// modules from there.
 void Ut_InstalledModule::initTestCase()
 {
     QProcess install;
@@ -70,8 +69,29 @@ void Ut_InstalledModule::types()
     QQmlComponent component(&engine);
     component.loadFromModule(module, type);
     QVERIFY2(component.isReady(), qPrintable(component.errorString()));
-    const QString installedDir = QUrl::fromLocalFile(INSTALLED_QML_DIR).toString();
-    QVERIFY2(component.url().toString().startsWith(installedDir), qPrintable(component.url().toString()));
+    // Loaded from the plugin's resources, where qmlcachegen compiled it
+    const QString modulePath = "/" + QString(module).replace('.', '/') + "/";
+    QCOMPARE(component.url().toString(), "qrc:" + modulePath + type + ".qml");
+    // The plain file stays at its old path
+    QVERIFY(QFile::exists(INSTALLED_QML_DIR + modulePath + type + ".qml"));
+}
+
+// Apps import the modules with these versions
+void Ut_InstalledModule::versions()
+{
+    QQmlEngine engine;
+    engine.addImportPath(INSTALLED_QML_DIR);
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\n"
+                      "import Nemo.Controls 2.0\n"
+                      "import Nemo.Dialogs 1.0\n"
+                      "Item {\n"
+                      "    property Item button: Button {}\n"
+                      "    property Item dialog: QueryDialog {}\n"
+                      "}\n",
+        QUrl::fromLocalFile(QString(INSTALL_ROOT) + "/versions.qml"));
+    std::unique_ptr<QObject> item(component.create());
+    QVERIFY2(item, qPrintable(component.errorString()));
 }
 
 // ApplicationWindow finds ErrorStackPage next to it when a page fails to load
