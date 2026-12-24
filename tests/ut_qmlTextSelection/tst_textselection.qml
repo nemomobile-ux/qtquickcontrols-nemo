@@ -143,6 +143,126 @@ TestCase {
         verify(item.activeFocus)
     }
 
+    // The whole text selected and the field focused; "beta" in the middle is far from the selection handles
+    function selectAllText(item) {
+        item.forceActiveFocus()
+        item.selectAll()
+        compare(item.selectedText, "alpha beta gamma")
+    }
+
+    function selectionHandles(item) {
+        const handles = []
+        for (let i = 0; i < item.children.length; i++) {
+            const child = item.children[i]
+            if (child.radius !== undefined && child.z === 10) {
+                handles.push(child)
+            }
+        }
+        return handles
+    }
+
+    // A click (mouse) or a tap (touch) on the selection opens the edit menu and keeps the selection
+    function test_tapOnSelectionOpensMenu_data() {
+        return [
+            {tag: "touch", touch: true},
+            {tag: "mouse", touch: false}
+        ]
+    }
+
+    function test_tapOnSelectionOpensMenu(data) {
+        const window = createWindow()
+        const item = window.field
+        const point = wordPoint(item)
+        const menu = editMenu(item)
+        selectAllText(item)
+        if (data.touch) {
+            tap(item, point.x, point.y)
+        } else {
+            mouseClick(item, point.x, point.y)
+        }
+        tryCompare(menu, "opened", true)
+        tryCompare(item, "selectedText", "alpha beta gamma")
+        verify(menu.opened)
+    }
+
+    // A tap on a selection handle opens the edit menu and keeps the selection
+    function test_tapOnHandleOpensMenu_data() {
+        return [
+            {tag: "start, touch", handle: 0, touch: true},
+            {tag: "end, touch", handle: 1, touch: true},
+            {tag: "end, mouse", handle: 1, touch: false}
+        ]
+    }
+
+    function test_tapOnHandleOpensMenu(data) {
+        const window = createWindow()
+        const item = window.field
+        const menu = editMenu(item)
+        item.forceActiveFocus()
+        item.select(6, 10)
+        const handle = selectionHandles(item)[data.handle]
+        tryCompare(handle, "visible", true)
+        if (data.touch) {
+            tap(handle, handle.width / 2, handle.height / 2)
+        } else {
+            mouseClick(handle, handle.width / 2, handle.height / 2)
+        }
+        tryCompare(menu, "opened", true)
+        tryCompare(item, "selectedText", "beta")
+        verify(menu.opened)
+    }
+
+    // Dragging a handle changes the selection and leaves the menu closed
+    function test_dragHandleKeepsMenuClosed() {
+        const window = createWindow()
+        const item = window.field
+        const menu = editMenu(item)
+        item.forceActiveFocus()
+        item.select(6, 10)
+        const handle = selectionHandles(item)[1]
+        tryCompare(handle, "visible", true)
+        const target = item.positionToRectangle(16)
+        const start = handle.mapToItem(item, handle.width / 2, handle.height / 2)
+        mousePress(item, start.x, start.y)
+        for (let i = 1; i <= 10; i++) {
+            mouseMove(item, start.x + (target.x - start.x) * i / 10, start.y)
+        }
+        mouseRelease(item, target.x, start.y)
+        compare(item.selectedText, "beta gamma")
+        wait(50)
+        compare(menu.opened, false)
+    }
+
+    // A tap beside the selection moves the cursor and leaves the menu closed
+    function test_tapBesideSelection() {
+        const window = createWindow()
+        const item = window.field
+        const menu = editMenu(item)
+        item.forceActiveFocus()
+        item.select(6, 10)
+        const rect = item.positionToRectangle(2)
+        tap(item, rect.x, rect.y + rect.height / 2)
+        tryCompare(item, "selectedText", "")
+        wait(50)
+        compare(menu.opened, false)
+    }
+
+    // A long press on the selection opens the edit menu and keeps the selection
+    function test_longPressOnSelectionOpensMenu() {
+        const window = createWindow()
+        const item = window.field
+        const point = wordPoint(item)
+        const menu = editMenu(item)
+        selectAllText(item)
+        const sequence = touchEvent(item)
+        sequence.press(0, item, point.x, point.y).commit()
+        wait(Qt.styleHints.mousePressAndHoldInterval + 200)
+        sequence.release(0, item, point.x, point.y).commit()
+        tryCompare(menu, "opened", true)
+        tryCompare(item, "selectedText", "alpha beta gamma")
+        verify(menu.opened)
+    }
+
     // A long press still selects the word
     function test_longPress() {
         const window = createWindow()
