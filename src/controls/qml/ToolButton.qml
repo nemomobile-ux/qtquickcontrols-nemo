@@ -48,14 +48,18 @@ Item {
     width: height
     height: parent ? parent.height : 0
 
-    Image {
+    NemoIcon {
         id: iconImage
+        readonly property bool themeIcon: toolButton.iconSource.startsWith("image://theme/")
         width: toolButton.height/2
         height: toolButton.height/2
         anchors.centerIn: parent
         fillMode: Image.PreserveAspectFit
         anchors.margins: Theme.itemSpacingExtraSmall
-        source: toolButton.iconSource + "?" + ((bMouseArea.pressed || toolButton.active) ? Theme.accentColor : Theme.textColor)
+        color: (bMouseArea.pressed || toolButton.active) ? Theme.accentColor : Theme.textColor
+        // The theme image provider paints a theme icon itself, in the color after "?"
+        colorized: !themeIcon
+        source: themeIcon ? toolButton.iconSource + "?" + color : toolButton.iconSource
     }
 
     Rectangle{
