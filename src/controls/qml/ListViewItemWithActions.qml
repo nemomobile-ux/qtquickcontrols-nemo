@@ -47,10 +47,14 @@ Item {
     property string subdescription: ""
     property string icon: ""
     property Component iconDelegate: Component {
-        Image {
+        NemoIcon {
             id: itemIcon
             width: parent.width
             height: parent.height
+            // The theme image provider paints a theme icon itself; NemoIcon paints any other picture
+            colorized: listViewItemWithActions.iconColorized
+                       && listViewItemWithActions.icon !== ""
+                       && !listViewItemWithActions.icon.startsWith("image://theme/")
 
             sourceSize.width: width
             sourceSize.height: height

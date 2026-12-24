@@ -10,7 +10,8 @@ add_executable(ut_${TESTNAME}
     ${SRC}
     test.qml
     actions.qml
-    icon.qml)
+    icon.qml
+    fileicon.qml)
 
 target_link_libraries(ut_${TESTNAME}
     Qt6::Core
