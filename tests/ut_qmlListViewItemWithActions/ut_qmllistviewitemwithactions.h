@@ -12,6 +12,7 @@ private slots:
     void hiddenActionsTakeNoClicks();
     void themeIconColorized();
     void fileIconColorized();
+    void arrowColorized();
 
 private:
     QTemporaryDir m_themeDir;

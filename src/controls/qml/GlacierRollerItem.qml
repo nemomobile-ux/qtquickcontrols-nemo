@@ -36,7 +36,7 @@ Rectangle{
         anchors.verticalCenter: glacierRollerItem.verticalCenter
     }
 
-    Image{
+    NemoIcon {
         id: arrowDown
         source: "qrc:///images/glacierroller-icon-arrow-down.svg"
         height: parent.height / 3

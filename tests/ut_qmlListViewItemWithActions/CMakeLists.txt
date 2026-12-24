@@ -11,7 +11,8 @@ add_executable(ut_${TESTNAME}
     test.qml
     actions.qml
     icon.qml
-    fileicon.qml)
+    fileicon.qml
+    arrow.qml)
 
 target_link_libraries(ut_${TESTNAME}
     Qt6::Core
