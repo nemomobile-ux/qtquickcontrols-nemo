@@ -698,6 +698,49 @@ NemoWindow {
 
                 }
 
+                // While the header drawer is open the page takes no input: a tap on it closes the drawer, a swipe up
+                // (portrait) or left (landscape) pushes the drawer closed with the finger
+                MouseArea {
+                    id: drawerScrim
+                    property real startMouseCoord: 0
+                    property bool swiped: false
+
+                    anchors.fill: parent
+                    // Stays enabled until the release when the drag closes the drawer
+                    enabled: toolBar.visible && (toolBar.drawerOpen || pressed)
+                    // The back gesture and the page must not take the drag
+                    preventStealing: true
+
+                    function mouseCoord(mouse) {
+                        return applicationWindow.isUiPortrait ? mouse.y : mouse.x
+                    }
+
+                    onPressed: function(mouse) {
+                        swiped = false
+                        startMouseCoord = mouseCoord(mouse)
+                        toolBar.startPageDrag()
+                    }
+                    onPositionChanged: function(mouse) {
+                        const delta = mouseCoord(mouse) - startMouseCoord
+                        if (Math.abs(delta) > Qt.styleHints.startDragDistance) {
+                            swiped = true
+                        }
+                        if (swiped) {
+                            toolBar.movePageDrag(delta)
+                        }
+                    }
+                    onReleased: function(mouse) {
+                        toolBar.endPageDrag(mouseCoord(mouse) - startMouseCoord, swiped)
+                    }
+                    onCanceled: toolBar.endPageDrag(0, true)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "black"
+                        opacity: 0.3 * toolBar.drawerOpenFraction
+                    }
+                }
+
                 Header {
                     id: toolBar
                     visible: applicationWindow._headerShown
