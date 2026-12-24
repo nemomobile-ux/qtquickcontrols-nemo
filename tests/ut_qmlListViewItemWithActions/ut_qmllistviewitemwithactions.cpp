@@ -119,4 +119,30 @@ void Ut_QmlListViewItemWithActions::fileIconColorized()
     delete test;
 }
 
+// The white arrow file is painted in the text color: black in the light orange theme
+void Ut_QmlListViewItemWithActions::arrowColorized()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/arrow.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QObject* theme = test->engine()->singletonInstance<QObject*>("Nemo", "Theme");
+    QVERIFY(theme);
+    bool loaded = false;
+    QMetaObject::invokeMethod(theme, "loadTheme", Q_RETURN_ARG(bool, loaded),
+        Q_ARG(QString, QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json"));
+    QVERIFY(loaded);
+    QTest::qWait(500);
+
+    QQuickItem* arrow = nullptr;
+    const QList<QQuickItem*> children = test->rootObject()->findChildren<QQuickItem*>();
+    for (QQuickItem* child : children) {
+        if (child->property("source").toString().contains("listview-icon-arrow.svg")) {
+            arrow = child;
+        }
+    }
+    QVERIFY(arrow);
+    const QPointF center = arrow->mapToScene(QPointF(arrow->width() / 2, arrow->height() / 2));
+    QCOMPARE(test->grabWindow().pixelColor(center.toPoint()), QColor(Qt::black));
+    delete test;
+}
+
 QTEST_MAIN(Ut_QmlListViewItemWithActions)

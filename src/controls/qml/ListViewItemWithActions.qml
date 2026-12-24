@@ -234,7 +234,7 @@ Item {
             }
         }
 
-        Image {
+        NemoIcon {
             id: arrowItem
             height: parent.height- Theme.itemSpacingMedium
             width: height
@@ -248,7 +248,7 @@ Item {
             sourceSize.width: width
             sourceSize.height: height
 
-            source: "qrc:///images/listview-icon-arrow.svg?" + Theme.textColor
+            source: "qrc:///images/listview-icon-arrow.svg"
             visible: showNext
         }
 
