@@ -865,6 +865,32 @@ TestCase {
         ownPage.destroy()
     }
 
+    // Qt 5 code passes a boolean "immediate" as the last argument
+    function test_trailingBoolean_data() {
+        return [
+            {tag: "push(url, properties, true)", via: "push", properties: true, last: true, depth: 2},
+            {tag: "push(url, false)", via: "push", properties: false, last: false, depth: 2},
+            {tag: "push(url, properties, undefined)", via: "push", properties: true, last: undefined, depth: 2},
+            {tag: "replace(url, properties, true)", via: "replace", properties: true, last: true, depth: 1},
+            {tag: "replace(url, false)", via: "replace", properties: false, last: false, depth: 1},
+            {tag: "replace(url, undefined)", via: "replace", properties: false, last: undefined, depth: 1}
+        ]
+    }
+
+    function test_trailingBoolean(data) {
+        var window = createWindow(windowComponent, 400, 600)
+        var stack = window.pageStack
+        var url = Qt.resolvedUrl("TestPage.qml")
+        ignoreWarning(new RegExp("pageStack\\." + data.via + "\\(.*TestPage\\.qml.*immediate"))
+        var page = data.properties ? stack[data.via](url, {window: window}, data.last) : stack[data.via](url, data.last)
+        verify(page)
+        tryCompare(stack, "busy", false)
+        compare(stack.depth, data.depth)
+        compare(stack.currentItem, page)
+        compare(page.window, data.properties ? window : null)
+        window.destroy()
+    }
+
     // A page that fails to load in replace() shows the error page on top of the current page: back returns to it.
     // replace() returns the error page, or null while the component is still loading.
     function test_brokenReplace_data() {

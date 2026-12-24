@@ -517,12 +517,23 @@ NemoWindow {
                                     && !Array.isArray(value) && !_isPropertyMap(value))
                     }
 
+                    // Qt 5 code passed a boolean "immediate", or an unset variable for it, as the last argument
+                    function _dropImmediate(name, args) {
+                        var last = args[args.length - 1]
+                        if (args.length > 1 && (typeof last === "boolean" || last === undefined)) {
+                            console.warn("pageStack." + name + "(" + args[0]
+                                         + ", ...): ignoring the Qt 5 \"immediate\" argument")
+                            args.pop()
+                        }
+                    }
+
                     // StackView.push() of a url or a Component that fails to load leaves an empty entry on the stack
                     // and shows nothing. Load the page here, so that a broken page shows ErrorStackPage.
                     // Other arguments (items, several pages) go to StackView as they are.
                     function push(target, properties, operation) {
                         var args = applicationWindow._resolveForCaller(Array.prototype.slice.call(arguments))
                         target = args[0]
+                        _dropImmediate("push", args)
                         var op = stackView.depth === 0 ? StackView.Immediate : StackView.PushTransition
                         if (args.length > 1 && typeof args[args.length - 1] === "number") {
                             op = args.pop()
@@ -547,6 +558,7 @@ NemoWindow {
                     // first page.
                     function replace(page, properties, operation) {
                         var args = applicationWindow._resolveForCaller(Array.prototype.slice.call(arguments))
+                        _dropImmediate("replace", args)
                         var op = stackView.depth === 0 ? StackView.Immediate : StackView.ReplaceTransition
                         if (args.length > 1 && typeof args[args.length - 1] === "number") {
                             op = args.pop()
