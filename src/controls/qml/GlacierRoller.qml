@@ -113,6 +113,7 @@ Item {
         height: view.height
         anchors.centerIn: view
         enabled: activated
+        modal: activated
         parent:glacierRoller
         onPressed: {
             if(activated) activated = false
