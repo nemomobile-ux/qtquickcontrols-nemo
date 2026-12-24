@@ -66,6 +66,30 @@ void Ut_QmlListViewItemWithActions::hiddenActionsTakeNoClicks()
     delete test;
 }
 
+// A pressed item darkens the white background of the light orange theme
+void Ut_QmlListViewItemWithActions::pressedOnLightTheme()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/pressed.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QObject* theme = test->engine()->singletonInstance<QObject*>("Nemo", "Theme");
+    QVERIFY(theme);
+    bool loaded = false;
+    QMetaObject::invokeMethod(theme, "loadTheme", Q_RETURN_ARG(bool, loaded),
+        Q_ARG(QString, QString(SOURCE_DIR) + "/src/core/themes/glacier_orange.json"));
+    QVERIFY(loaded);
+    QTest::qWait(200);
+
+    const QPoint point(200, 50);
+    const QColor released = test->grabWindow().pixelColor(point);
+    QCOMPARE(released, QColor(Qt::white));
+    QTest::mousePress(test, Qt::LeftButton, Qt::NoModifier, point);
+    QTest::qWait(100);
+    const QColor pressed = test->grabWindow().pixelColor(point);
+    QTest::mouseRelease(test, Qt::LeftButton, Qt::NoModifier, point);
+    QVERIFY2(pressed.lightness() < released.lightness(), qPrintable(pressed.name()));
+    delete test;
+}
+
 // The color in the middle of the icon of the list item named itemName
 static QColor iconColor(QmlTest* test, const QString& itemName)
 {
