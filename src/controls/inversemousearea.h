@@ -28,15 +28,20 @@ class QQuickWindow;
 class InverseMouseArea : public QQuickItem {
     Q_OBJECT
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    // A press outside reaches only this item, not the items below it
+    Q_PROPERTY(bool modal READ modal WRITE setModal NOTIFY modalChanged)
 
 public:
     explicit InverseMouseArea(QQuickItem* parent = nullptr);
     ~InverseMouseArea() override;
     bool active() const;
     void setActive(bool newActive);
+    bool modal() const;
+    void setModal(bool newModal);
 
 signals:
     void activeChanged();
+    void modalChanged();
     void pressed();
 
 protected:
@@ -49,7 +54,8 @@ private slots:
 
 private:
     bool m_active;
-    bool m_pressed = false;
+    bool m_modal = false;
+    bool m_blockingPress = false;
     QPointer<QQuickWindow> m_filteredWindow;
 };
 

@@ -63,16 +63,51 @@ void InverseMouseArea::setActive(bool newActive)
     emit activeChanged();
 }
 
+bool InverseMouseArea::modal() const
+{
+    return m_modal;
+}
+
+void InverseMouseArea::setModal(bool newModal)
+{
+    if (m_modal == newModal) {
+        return;
+    }
+    m_modal = newModal;
+    emit modalChanged();
+}
+
 bool InverseMouseArea::eventFilter(QObject* object, QEvent* event)
 {
     Q_UNUSED(object);
-    if (m_active && event->type() == QEvent::MouseButtonPress) {
-        auto* mouseEvent = static_cast<QMouseEvent*>(event);
-        if (!contains(mouseEvent->pos())) {
+    if (!m_active) {
+        return false;
+    }
+
+    switch (event->type()) {
+    case QEvent::MouseButtonPress:
+    case QEvent::TouchBegin: {
+        QPointerEvent* pointerEvent = static_cast<QPointerEvent*>(event);
+        if (!contains(pointerEvent->point(0).scenePosition())) {
+            // The rest of the press goes nowhere either, even when the slot makes this area non-modal
+            m_blockingPress = m_modal;
             emit pressed();
         }
+        return m_blockingPress;
     }
-    return false;
+    case QEvent::MouseMove:
+    case QEvent::TouchUpdate:
+        return m_blockingPress;
+    case QEvent::MouseButtonRelease:
+    case QEvent::TouchEnd:
+    case QEvent::TouchCancel: {
+        const bool blocked = m_blockingPress;
+        m_blockingPress = false;
+        return blocked;
+    }
+    default:
+        return false;
+    }
 }
 
 void InverseMouseArea::itemChange(ItemChange change, const ItemChangeData& value)
