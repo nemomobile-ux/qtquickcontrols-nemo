@@ -102,6 +102,7 @@ void Ut_CoreTheme::checkThemeValues()
     QCOMPARE("#333333", theme->textColor());
     QCOMPARE("#444444", theme->backgroundColor());
     QCOMPARE("#555555", theme->backgroundAccentColor());
+    QCOMPARE("#666666", theme->destructiveColor());
     QCOMPARE(1, theme->dpScaleFactor());
     QCOMPARE(10, theme->mmScaleFactor());
     delete (theme);
@@ -211,6 +212,7 @@ void Ut_CoreTheme::defaultsForMissingKeys()
     QCOMPARE(theme.loadTheme(file.fileName()), true);
     QCOMPARE(theme.accentColor(), QString("#e66e2a"));
     QCOMPARE(theme.textColor(), QString("#ffffff"));
+    QCOMPARE(theme.destructiveColor(), QString("#e13535"));
     QCOMPARE(theme.itemHeightLarge(), 63);
     QCOMPARE(theme.fontSizeMedium(), 20);
     QCOMPARE(theme.iconSizeLauncher(), 86);

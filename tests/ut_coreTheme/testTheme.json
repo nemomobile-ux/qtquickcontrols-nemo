@@ -28,5 +28,6 @@
     "fillDarkColor" : "#222222",
     "textColor" : "#333333",
     "backgroundColor" : "#444444",
-    "backgroundAccentColor" : "#555555"
+    "backgroundAccentColor" : "#555555",
+    "destructiveColor" : "#666666"
 }

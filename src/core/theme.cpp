@@ -277,6 +277,7 @@ void Theme::setThemeValues()
     m_textColor = theme.value("textColor").toString(m_textColor);
     m_backgroundColor = theme.value("backgroundColor").toString(m_backgroundColor);
     m_backgroundAccentColor = theme.value("backgroundAccentColor").toString(m_backgroundAccentColor);
+    m_destructiveColor = theme.value("destructiveColor").toString(m_destructiveColor);
 
     if (theme.value("itemWidthExtraLarge").toString().toFloat() != 0 && floor(theme.value("itemWidthExtraLarge").toString().toFloat()) != m_itemWidthExtraLarge) {
         m_itemWidthExtraLarge = floor(theme.value("itemWidthExtraLarge").toString().toFloat() * m_dpScaleFactor);
@@ -432,6 +433,7 @@ void Theme::loadDefaultValue()
     m_textColor = "#ffffff";
     m_backgroundColor = "#000000";
     m_backgroundAccentColor = "#ffffff";
+    m_destructiveColor = "#e13535";
 }
 
 float Theme::mmScaleFactor() const
