@@ -69,9 +69,11 @@ Button {
     }
 
     background: Image {
+        readonly property string picture: control._showPress ? control.highlightSource : control.source
         fillMode: Image.PreserveAspectFit
         opacity: control.enabled ? 1.0 : 0.5
-        source:control._showPress ? control.highlightSource : control.source
+        // A plain path is a file, not a path in the resources of this plugin
+        source: picture.startsWith("/") ? "file://" + picture : picture
     }
 }
 

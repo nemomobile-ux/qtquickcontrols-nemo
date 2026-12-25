@@ -96,8 +96,10 @@ Item {
 
     Image{
         id: icon
+        // A plain path is a file, not a path in the resources of this plugin
+        readonly property string file: shell.icon.startsWith("/") ? "file://" + shell.icon : shell.icon
         source: shell.iconColorized && shell.icon.startsWith("image://theme/") ? shell.icon + "?" + Theme.textColor
-                                                                             : shell.icon
+                                                                             : icon.file
         width: Theme.itemHeightMedium
         height: width
         anchors{

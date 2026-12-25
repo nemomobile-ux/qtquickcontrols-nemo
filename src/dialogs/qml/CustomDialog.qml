@@ -105,7 +105,9 @@ Item {
             Image {
                 id: icon
                 objectName: "dialogIcon"
-                source: shell.icon + ( shell.iconColorized ? "?" + Theme.textColor : "" )
+                // A plain path is a file, not a path in the resources of this plugin
+                readonly property string file: shell.icon.startsWith("/") ? "file://" + shell.icon : shell.icon
+                source: icon.file + ( shell.iconColorized ? "?" + Theme.textColor : "" )
                 width: Theme.itemHeightMedium
                 height: width
                 anchors{
