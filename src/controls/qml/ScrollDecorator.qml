@@ -48,7 +48,9 @@ Rectangle{
 
     width: Theme.itemSpacingExtraSmall
     height: flickable && flickable.contentHeight > 0 ? (flickable.height * flickable.height / flickable.contentHeight) : 0
-    y: flickable && flickable.contentHeight > 0 ? ((flickable.height) / flickable.contentHeight * flickable.contentY) : 0
+    // A sibling of the flickable starts at its top
+    y: (flickable && parent === flickable.parent ? flickable.y : 0)
+       + (flickable && flickable.contentHeight > 0 ? ((flickable.height) / flickable.contentHeight * flickable.contentY) : 0)
 
     anchors{
         right: flickable ? flickable.right : undefined

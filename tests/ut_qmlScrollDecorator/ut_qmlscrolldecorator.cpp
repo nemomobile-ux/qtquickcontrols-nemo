@@ -63,4 +63,19 @@ void Ut_QmlScrollDecorator::borderColorOfTheme()
     delete test;
 }
 
+// A flickable below other items: the bar moves along the flickable, not along its parent
+void Ut_QmlScrollDecorator::siblingBelowTop()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlScrollDecorator/offset.qml");
+    QQuickItem* flickable = test->rootObject()->findChild<QQuickItem*>("flickable");
+    QQuickItem* decorator = test->rootObject()->findChild<QQuickItem*>("decorator");
+    QVERIFY(flickable);
+    QVERIFY(decorator);
+    QCOMPARE(decorator->y(), flickable->y());
+
+    flickable->setProperty("contentY", 1200);
+    QCOMPARE(decorator->y() + decorator->height(), flickable->y() + flickable->height());
+    delete test;
+}
+
 QTEST_MAIN(Ut_QmlScrollDecorator)
