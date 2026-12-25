@@ -139,6 +139,7 @@ Item {
         color: selected ? Theme.accentColor :"transparent"
 
         Behavior on x{
+            enabled: !mouse.drag.active
             NumberAnimation { duration: 200}
         }
 
@@ -255,7 +256,25 @@ Item {
 
         MouseArea {
             id: mouse
+            // A drag from the left edge of the page is the back gesture of the window
+            property bool pressedAtEdge: false
+
             anchors.fill: parent
+            drag {
+                target: listViewItemWithActions.actions.length > 0 && listViewItemWithActions.showActions
+                        && !mouse.pressedAtEdge ? listArea : null
+                axis: Drag.XAxis
+                minimumX: 0
+                maximumX: actionsArea.width
+            }
+
+            // Snap open or closed at half the actions width
+            drag.onActiveChanged: {
+                if (!mouse.drag.active) {
+                    listArea.x = listArea.x > actionsArea.width / 2 ? actionsArea.width : 0
+                }
+            }
+
             onClicked: {
                 //if actions is hide
                 if(listArea.x === 0) {
@@ -265,7 +284,8 @@ Item {
                 }
             }
 
-            onPressed: {
+            onPressed: (event) => {
+                mouse.pressedAtEdge = event.x < Theme.itemHeightLarge
                 hideAllActions()
             }
 
