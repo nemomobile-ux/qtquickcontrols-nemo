@@ -42,6 +42,7 @@
 import QtQuick
 import QtQuick.Controls
 
+import Nemo
 import Nemo.Controls
 
 Page {
@@ -70,25 +71,23 @@ Page {
 
     Column {
         spacing: 40
+        width: parent.width - Theme.itemSpacingLarge * 2
         anchors.centerIn: parent
 
         ProgressBar {
-            anchors.margins: 20
-            width: 400
+            width: parent.width
             value: progress
         }
 
         ProgressBar {
-            anchors.margins: 20
-            width: 400
+            width: parent.width
             value: 1 - progress
         }
 
         ProgressBar {
-            anchors.margins: 20
             indeterminate: true
             value: 0.85
-            width: 400
+            width: parent.width
         }
     }
 }
