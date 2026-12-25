@@ -28,19 +28,44 @@ Page {
     id: root
 
     property var oldItem
-    property var newItem
 
     headerTools: HeaderToolsLayout {
         showBackButton: true;
         title: qsTr("Live Coding Arena")
     }
 
+    // An error keeps the last working item on screen
+    function updateLiveItem() {
+        let item = null
+        try {
+            item = Qt.createQmlObject(txt.text, compItem, "LiveCodingItem")
+        } catch (err) {
+            txt.qmlError = true
+            errorTxt.text = ""
+            for (let i = 0; i < err.qmlErrors.length; i++) {
+                errorTxt.text += "Line " + err.qmlErrors[i].lineNumber + ": " + err.qmlErrors[i].message + "\n"
+            }
+            return
+        }
+        txt.qmlError = false
+        errorTxt.text = "No errors"
+        if (oldItem) oldItem.destroy()
+        oldItem = item
+    }
+
     // Shows the example snippet
-    Component.onCompleted: btn.clicked()
+    Component.onCompleted: updateLiveItem()
+
+    // Updates the item when the typing stops
+    Timer {
+        id: liveTimer
+        interval: 1000
+        onTriggered: root.updateLiveItem()
+    }
 
     SplitView {
         anchors.fill: parent
-        orientation: root.isPortrait ? Qt.Vertical : Qt.Horizontal
+        orientation: root.width > root.height ? Qt.Horizontal : Qt.Vertical
 
         //If we don't wrap ColumnLayout in an Item, the split view doesn't work :/
         Item {
@@ -52,115 +77,64 @@ Page {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
+                // Keeps the focus and the keyboard in the editor
+                focusPolicy: Qt.NoFocus
                 text:  qsTr("Update LiveItem")
-                onClicked: {
-                    txt.qmlError = false
-                    try {
-                        newItem = Qt.createQmlObject(txt.text, compItem, "LiveCodingItem")
-                    }
-                    catch (err) {
-                        txt.qmlError = true
-                        errorTxt.text = ""
-                        for (var i=0; i<err.qmlErrors.length; i++) {
-                            var errorString = "Line " + err.qmlErrors[i].lineNumber + ": " +
-                                    err.qmlErrors[i].message + "\n"
-                            errorTxt.text += errorString
-                        }
-                    }
-
-                    if (!txt.qmlError) errorTxt.text = "No errors"
-
-                    if (oldItem) oldItem.destroy()
-
-                    if (newItem) {
-                        oldItem = newItem
-                    }
-                }
+                onClicked: root.updateLiveItem()
             }
 
-            TextArea {
-                id: txt
+            Flickable {
+                id: editorFlick
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: btn.bottom
                 anchors.bottom: errorBox.top
-                wrapMode: TextEdit.Wrap
-                textFormat: Text.PlainText
-                color: Theme.textColor
-                selectionColor: Theme.accentColor
-                selectedTextColor: Theme.textColorOn(Theme.accentColor)
-                font.pixelSize: Theme.fontSizeSmall
-                // Not every style draws one, and the default one is white
-                background: Rectangle {
-                    color: Theme.backgroundColor
-                    border.color: Theme.fillDarkColor
+                clip: true
+
+                // Scrolls the Flickable to the cursor
+                TextArea.flickable: TextArea {
+                    id: txt
+                    wrapMode: TextEdit.Wrap
+                    textFormat: Text.PlainText
+                    inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                    color: Theme.textColor
+                    selectionColor: Theme.accentColor
+                    selectedTextColor: Theme.textColorOn(Theme.accentColor)
+                    font.pixelSize: Theme.fontSizeSmall
+                    // Not every style draws one, and the default one is white
+                    background: Rectangle {
+                        color: Theme.backgroundColor
+                        border.color: Theme.fillDarkColor
+                    }
+                    text: "import QtQuick\n"
+                          + "import Nemo.Controls\n\n"
+                          + "Item {\n"
+                          + "    anchors.fill: parent\n\n"
+                          + "    Button {\n"
+                          + "        anchors.centerIn: parent\n"
+                          + "        text: \"Click me\"\n"
+                          + "        onClicked: text = \"Clicked\"\n"
+                          + "    }\n"
+                          + "}\n"
+
+                    property bool qmlError: false
+                    onTextChanged: liveTimer.restart()
                 }
-                text: "import QtQuick\n"
-                      + "import Nemo.Controls\n\n"
-                      + "Item {\n"
-                      + "    anchors.fill: parent\n\n"
-                      + "    Button {\n"
-                      + "        anchors.centerIn: parent\n"
-                      + "        text: \"Click me\"\n"
-                      + "        onClicked: text = \"Clicked\"\n"
-                      + "    }\n"
-                      + "}\n"
+            }
 
-                property bool qmlError: false
-                property int oldCursorPosition: 0
-                property int currentLine: 0
-                onCursorPositionChanged: {
-                    //------->VERY INEFFICIENT...But it works for our case, see TODO few lines below
-                    txt.currentLine = 1 + txt.countNewLinesBetween(0, txt.cursorPosition)
-                }
+            Rectangle {
+                color: Theme.fillDarkColor
+                radius: 5
+                width: lineTxt.width + 20
+                height: lineTxt.height + 20
+                anchors.bottom: editorFlick.bottom
+                anchors.right: editorFlick.right
+                anchors.margins: 10
+                Label {
+                    id: lineTxt
+                    anchors.centerIn: parent
 
-                //this is to avoid updating line count too often
-                //
-                //------->TODO: Unfortunately this solution doesn't work in the case the user deletes text
-                //as we would need a way to diff old and new text, and see the delta of newlines
-                //Timer {
-                //    id: lineUpdateTimer
-                //    running: false
-                //    interval: 200
-                //    onTriggered: {
-                //        if (txt.oldCursorPosition <= txt.cursorPosition) {
-                //            txt.currentLine += txt.countNewLinesBetween(txt.oldCursorPosition, txt.cursorPosition)
-                //        } else {
-                //            txt.currentLine -= txt.countNewLinesBetween(txt.cursorPosition, txt.oldCursorPosition)
-                //        }
-                //       txt.oldCursorPosition = txt.cursorPosition
-                //    }
-                //}
-
-                function countNewLinesBetween(start, end) {
-                    var newLinesFound = 0;
-                    if (start > end) {
-                        console.log("Updating line count with wrong parameters")
-                        return
-                    }
-                    if (start === end) {
-                        return newLinesFound
-                    }
-                    for (var i=start; i < end; i++) {
-                        if (txt.text[i] == "\n") newLinesFound++
-                    }
-                    return newLinesFound
-                }
-
-                Rectangle {
-                    color: Theme.fillDarkColor
-                    radius: 5
-                    width: lineTxt.width + 20
-                    height: lineTxt.height + 20
-                    anchors.bottom: parent.bottom
-                    anchors.right: parent.right
-                    anchors.margins: 10
-                    Label {
-                        id: lineTxt
-                        anchors.centerIn: parent
-
-                        text: "Line: " + txt.currentLine
-                    }
+                    text: "Line: " + txt.text.substring(0, txt.cursorPosition).split("\n").length
                 }
             }
 
@@ -168,7 +142,7 @@ Page {
                 id: errorBox
                 color: Theme.fillDarkColor
                 radius: 10
-                height: 100
+                height: Math.min(100, errorTxt.height + 20)
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
