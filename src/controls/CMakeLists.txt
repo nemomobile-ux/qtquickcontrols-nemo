@@ -55,11 +55,19 @@ set(QML
 
 add_library(${PROJECT} SHARED ${SRC} ${MLITE})
 
+# Resource paths and qmldir lines without the qml/ folder, like the installed files
+foreach(FILE ${QML})
+    get_filename_component(NAME ${FILE} NAME)
+    set_source_files_properties(${FILE} PROPERTIES QT_RESOURCE_ALIAS ${NAME})
+endforeach()
+
 qt6_add_qml_module(${PROJECT}
     URI Nemo.Controls
     VERSION 2.0
     PLUGIN_TARGET ${PROJECT}
     NO_GENERATE_PLUGIN_SOURCE
+    CLASS_NAME QQuickNemoControlsExtensionPlugin
+    NO_PLUGIN_OPTIONAL
     SOURCES
         ${SOURCES}
         ${HEADERS}
@@ -92,7 +100,11 @@ install(TARGETS ${PROJECT}
     LIBRARY DESTINATION "${QT_INSTALL_QML}/Nemo/Controls"
 )
 
-install(DIRECTORY qml/
+# The qmldir prefers the QML files compiled into the plugin; the plain files stay for tools and old paths
+install(FILES
+    ${CMAKE_BINARY_DIR}/Nemo/Controls/qmldir
+    ${CMAKE_BINARY_DIR}/Nemo/Controls/${PROJECT}.qmltypes
+    ${QML}
     DESTINATION ${QT_INSTALL_QML}/Nemo/Controls)
 
 install(DIRECTORY images
