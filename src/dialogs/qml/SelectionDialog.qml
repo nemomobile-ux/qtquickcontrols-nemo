@@ -117,12 +117,14 @@ Item {
         font.weight: Theme.fontWeightLarge
         font.pixelSize:  Theme.fontSizeSmall
         wrapMode: Text.Wrap
+        textFormat: Text.PlainText
     }
 
     Label {
          id:subLabel
          width: parent.width*0.95
          wrapMode: Text.Wrap
+         textFormat: Text.PlainText
          font.weight: Theme.fontWeightMedium
          font.pixelSize:  Theme.fontSizeSmall
          horizontalAlignment: Text.AlignHCenter

@@ -117,6 +117,21 @@ Item {
             return dialog.childAt(dialog.width - Theme.itemSpacingSmall - 5, dialog.height - Theme.itemSpacingSmall - 5)
         }
 
+        // Texts from outside (a network answer, a file name) are not read as markup
+        function test_plainText_data() { return dialogs_data() }
+
+        function test_plainText(data) {
+            const dialog = createTemporaryObject(data.component, root,
+                                                 {headingText: "<i>Heading</i>", subLabelText: "<b>x</b>\nsecond line"})
+            dialog.open()
+            const texts = visibleTexts(dialog)
+            const heading = texts.find(text => text.text === "<i>Heading</i>")
+            const subLabel = texts.find(text => text.text === "<b>x</b>\nsecond line")
+            compare(subLabel.lineCount, 2)
+            compare(subLabel.textFormat, Text.PlainText)
+            compare(heading.textFormat, Text.PlainText)
+        }
+
         function test_hiddenUntilOpen_data() { return dialogs_data() }
 
         function test_hiddenUntilOpen(data) {
