@@ -29,6 +29,8 @@ set(QML
     qml/Button.qml
     qml/ButtonRow.qml
     qml/CheckBox.qml
+    qml/CheckDelegate.qml
+    qml/CheckIndicator.qml
     qml/DatePicker.qml
     qml/ErrorStackPage.qml
     qml/GlacierRollerItem.qml
@@ -60,6 +62,7 @@ foreach(FILE ${QML})
     get_filename_component(NAME ${FILE} NAME)
     set_source_files_properties(${FILE} PROPERTIES QT_RESOURCE_ALIAS ${NAME})
 endforeach()
+set_source_files_properties(qml/CheckIndicator.qml PROPERTIES QT_QML_INTERNAL_TYPE TRUE)
 
 qt6_add_qml_module(${PROJECT}
     URI Nemo.Controls

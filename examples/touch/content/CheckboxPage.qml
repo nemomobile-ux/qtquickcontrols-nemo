@@ -43,6 +43,12 @@ Page {
         title:  qsTr("Switch")
     }
 
+    CheckDelegate {
+        width: parent.width
+        anchors.top: parent.top
+        text: qsTr("Check delegate: tap anywhere on the row")
+    }
+
     Column {
         spacing: 40
         anchors.centerIn: parent
