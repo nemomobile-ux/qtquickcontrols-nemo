@@ -67,6 +67,10 @@ Item {
                         && listViewItemWithActions.icon.startsWith("image://theme/")) {
                     return listViewItemWithActions.icon + "?" + Theme.textColor
                 }
+                // A plain path is a file, not a path in the resources of this plugin
+                if (listViewItemWithActions.icon.startsWith("/")) {
+                    return "file://" + listViewItemWithActions.icon
+                }
                 return listViewItemWithActions.icon
             }
             fillMode: Image.PreserveAspectFit

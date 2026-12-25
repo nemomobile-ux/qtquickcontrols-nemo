@@ -51,6 +51,9 @@ Item {
     NemoIcon {
         id: iconImage
         readonly property bool themeIcon: toolButton.iconSource.startsWith("image://theme/")
+        // A plain path is a file, not a path in the resources of this plugin
+        readonly property string file: toolButton.iconSource.startsWith("/") ? "file://" + toolButton.iconSource
+                                                                             : toolButton.iconSource
         width: toolButton.height/2
         height: toolButton.height/2
         anchors.centerIn: parent
@@ -59,7 +62,7 @@ Item {
         color: (bMouseArea.pressed || toolButton.active) ? Theme.accentColor : Theme.textColor
         // The theme image provider paints a theme icon itself, in the color after "?"
         colorized: !themeIcon
-        source: themeIcon ? toolButton.iconSource + "?" + color : toolButton.iconSource
+        source: themeIcon ? toolButton.iconSource + "?" + color : file
     }
 
     Rectangle{
