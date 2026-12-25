@@ -54,10 +54,12 @@ Page {
 
     Column {
         spacing: Theme.itemSpacingHuge
-        width: parent.width
+        width: parent.width - Theme.itemSpacingLarge * 2
         anchors{
             top: parent.top
             topMargin: Theme.itemSpacingHuge
+            left: parent.left
+            leftMargin: Theme.itemSpacingLarge
         }
 
         ListModel {
