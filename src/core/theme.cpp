@@ -59,6 +59,9 @@ Theme::Theme(QObject* parent)
     connect(m_themeValue, &MDConfItem::valueChanged, this, &Theme::themeValueChanged);
     connect(m_dpScaleFactorValue, &MDConfItem::valueChanged, this, &Theme::setThemeValues);
 
+    m_windowAnimationValue = new MDConfItem(QStringLiteral("/home/glacier/homeScreen/windowAnimation"), this);
+    connect(m_windowAnimationValue, &MDConfItem::valueChanged, this, &Theme::windowAnimationChanged);
+
     if (!m_theme.isEmpty()) {
         setThemeValues();
     }

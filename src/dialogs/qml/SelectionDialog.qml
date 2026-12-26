@@ -23,6 +23,7 @@ Item {
     y: visible && !closing ? 0 : height
 
     Behavior on y {
+        enabled: Theme.windowAnimation
         NumberAnimation {
             duration: 200
         }
@@ -67,11 +68,12 @@ Item {
         if (!shell.visible) {
             return
         }
-        shell.closing = true
-        // Nothing to slide when the dialog has not moved up yet
-        if (shell.y >= shell.height) {
+        // Nothing to slide when the dialog has not moved up yet, or with the window animation off
+        if (shell.y >= shell.height || !Theme.windowAnimation) {
             shell.visible = false
+            return
         }
+        shell.closing = true
     }
 
     // Keeps taps away from the page below, also while the dialog slides; away from the buttons while it closes
