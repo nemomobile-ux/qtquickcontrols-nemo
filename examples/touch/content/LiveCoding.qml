@@ -122,6 +122,10 @@ Page {
                 }
             }
 
+            ScrollDecorator {
+                flickable: editorFlick
+            }
+
             Rectangle {
                 color: Theme.fillDarkColor
                 radius: 5
@@ -160,6 +164,10 @@ Page {
                         width: flickTxt.width
                         wrapMode: Text.Wrap
                     }
+                }
+
+                ScrollDecorator {
+                    flickable: flickTxt
                 }
             }
         }

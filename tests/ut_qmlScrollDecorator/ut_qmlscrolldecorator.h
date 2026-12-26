@@ -9,6 +9,7 @@ private slots:
     void checkWarning();
     void border();
     void borderColorOfTheme();
+    void siblingBelowTop();
 };
 
 #endif
