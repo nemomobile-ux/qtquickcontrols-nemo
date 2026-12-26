@@ -77,6 +77,7 @@ Page {
         simpleButton.visible = false
         selectionButton.visible = false
         customButton.visible = false
+        tagsButton.visible = false
     }
 
     function showButton(){
@@ -85,6 +86,7 @@ Page {
         simpleButton.visible = true
         selectionButton.visible = true
         customButton.visible = true
+        tagsButton.visible = true
     }
 
     Button {
@@ -159,6 +161,20 @@ Page {
         }
     }
 
+    Button {
+        id: tagsButton
+        anchors{
+            top: customButton.bottom
+            margins: 20
+            horizontalCenter: parent.horizontalCenter
+        }
+        text: qsTr("Text with tags")
+        onClicked: {
+            hideButton();
+            tagsDialog.open();
+        }
+    }
+
     Dialog{
         id: simpleDialog
         acceptText: qsTr("Ok")
@@ -172,6 +188,21 @@ Page {
         onAccepted: {
             showButton();
             simpleDialog.close();
+        }
+    }
+
+    // Texts from outside (network answers, file names) may contain tags: they are shown as they are
+    Dialog{
+        id: tagsDialog
+        acceptText: qsTr("Ok")
+        headingText: qsTr("Text from <i>outside</i>")
+        subLabelText: qsTr("<b>Tags</b> are shown as they are.\nA new line still starts a new line.")
+
+        inline: false
+
+        onAccepted: {
+            showButton();
+            tagsDialog.close();
         }
     }
 
