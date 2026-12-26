@@ -64,7 +64,7 @@ Theme::Theme(QObject* parent)
     }
 }
 
-QObject* Theme::qmlInstance(QQmlEngine* engine, QJSEngine* scriptEngine)
+Theme* Theme::create(QQmlEngine* engine, QJSEngine* scriptEngine)
 {
     Q_UNUSED(engine);
     Q_UNUSED(scriptEngine);
