@@ -72,6 +72,8 @@ class Theme : public QObject {
     Q_PROPERTY(QString backgroundAccentColor READ backgroundAccentColor NOTIFY themeUpdated)
     Q_PROPERTY(QString destructiveColor READ destructiveColor NOTIFY themeUpdated)
     Q_PROPERTY(QString themePath READ themePath NOTIFY themeUpdated)
+    // "Window animation" in the Desktop settings
+    Q_PROPERTY(bool windowAnimation READ windowAnimation NOTIFY windowAnimationChanged)
 
 public:
     explicit Theme(QObject* parent = nullptr);
@@ -125,6 +127,7 @@ public:
     QString destructiveColor() const { return m_destructiveColor; }
     qreal iconSizeLauncher() const { return m_iconSizeLauncher; }
     QString themePath() const { return m_theme; }
+    bool windowAnimation() const { return m_windowAnimationValue->value(true).toBool(); }
 
     float mmScaleFactor() const;
     float dpScaleFactor() const;
@@ -134,6 +137,7 @@ signals:
     void desktopModeChanged();
     void mmScaleFactorChanged();
     void dpScaleFactorChanged();
+    void windowAnimationChanged();
 
 private slots:
     void themeValueChanged();
@@ -186,6 +190,7 @@ private:
 
     MDConfItem* m_themeValue;
     MDConfItem* m_dpScaleFactorValue;
+    MDConfItem* m_windowAnimationValue;
     float m_mmScaleFactor;
     float m_dpScaleFactor;
     // dpScaleFactor divided by the device pixel ratio: the sizes are in the pixels of an unscaled screen
