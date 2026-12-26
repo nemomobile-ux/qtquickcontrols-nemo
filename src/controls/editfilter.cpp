@@ -41,9 +41,15 @@ bool EditFilter::eventFilter(QObject* obj, QEvent* event)
     }
 
     if (event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::TouchEnd) {
-        const QPointF position = static_cast<QPointerEvent*>(event)->points().first().position();
+        QPointerEvent* pointerEvent = static_cast<QPointerEvent*>(event);
+        const QEventPoint& point = pointerEvent->points().first();
+        const QPointF position = point.position();
         const qreal distance = (position - m_pressPosition).manhattanLength();
-        if (distance < QGuiApplication::styleHints()->startDragDistance()) {
+        // A button with focusPolicy Qt.NoFocus does not take the focus, so it keeps the keyboard open too
+        QQuickItem* grabber = qobject_cast<QQuickItem*>(pointerEvent->exclusiveGrabber(point));
+        const bool noFocusButton
+            = grabber && grabber->inherits("QQuickAbstractButton") && grabber->focusPolicy() == Qt::NoFocus;
+        if (distance < QGuiApplication::styleHints()->startDragDistance() && !noFocusButton) {
             releaseFocusAfterTap(position);
         }
     }

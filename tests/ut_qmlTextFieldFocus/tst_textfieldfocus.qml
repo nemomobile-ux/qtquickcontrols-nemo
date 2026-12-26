@@ -14,6 +14,8 @@ TestCase {
             property alias first: firstField
             property alias second: secondField
             property alias page: testPage
+            property alias noFocusButton: noFocusButton
+            property alias button: button
             // Each loss of focus closes the on-screen keyboard
             property int firstFocusLost: 0
 
@@ -33,6 +35,17 @@ TestCase {
                     id: secondField
                     y: 200
                     width: parent.width
+                }
+                Button {
+                    id: noFocusButton
+                    y: 300
+                    focusPolicy: Qt.NoFocus
+                    text: "no focus"
+                }
+                Button {
+                    id: button
+                    y: 400
+                    text: "focus"
                 }
             }
         }
@@ -79,6 +92,32 @@ TestCase {
     function test_clickOutsideRemovesFocus() {
         var window = createWindow()
         mouseClick(window.page, 200, 500)
+        tryCompare(window.first, "activeFocus", false)
+    }
+
+    // A button that does not take the focus, e.g. "Insert" next to an editor, keeps the keyboard open
+    function test_tapOnNoFocusButtonKeepsFocus() {
+        var window = createWindow()
+        var clickSpy = createTemporaryQmlObject("import QtTest; SignalSpy { signalName: \"clicked\" }", testCase)
+        clickSpy.target = window.noFocusButton
+        touch(window.noFocusButton, 10, 10)
+        compare(clickSpy.count, 1)
+        wait(50)
+        compare(window.firstFocusLost, 0)
+        verify(window.first.activeFocus)
+    }
+
+    function test_clickOnNoFocusButtonKeepsFocus() {
+        var window = createWindow()
+        mouseClick(window.noFocusButton, 10, 10)
+        wait(50)
+        compare(window.firstFocusLost, 0)
+        verify(window.first.activeFocus)
+    }
+
+    function test_tapOnButtonRemovesFocus() {
+        var window = createWindow()
+        touch(window.button, 10, 10)
         tryCompare(window.first, "activeFocus", false)
     }
 
