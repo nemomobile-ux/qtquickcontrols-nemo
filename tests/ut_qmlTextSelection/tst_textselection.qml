@@ -119,14 +119,20 @@ TestCase {
         verify(handles[1].visible)
     }
 
-    function editMenu(item) {
+    // The loader of the edit menu; the menu itself exists only after it opened once
+    function editMenuLoader(item) {
         for (let i = 0; i < item.data.length; i++) {
             const child = item.data[i]
-            if (child.popup !== undefined && child.opened !== undefined) {
+            if (child.sourceComponent !== undefined) {
                 return child
             }
         }
         return null
+    }
+
+    function menuOpened(item) {
+        const loader = editMenuLoader(item)
+        return loader.item !== null && loader.item.opened
     }
 
     // A double click selects the word and leaves the edit menu closed, so the text field keeps the focus
@@ -134,12 +140,11 @@ TestCase {
         const window = createWindow()
         const item = window.field
         const point = wordPoint(item)
-        const menu = editMenu(item)
-        verify(!!menu, "Edit menu exists")
+        verify(!!editMenuLoader(item), "Edit menu loader exists")
         mouseDoubleClickSequence(item, point.x, point.y)
         tryCompare(item, "selectedText", "beta")
         wait(50)
-        compare(menu.opened, false)
+        verify(!menuOpened(item))
         verify(item.activeFocus)
     }
 
@@ -173,16 +178,15 @@ TestCase {
         const window = createWindow()
         const item = window.field
         const point = wordPoint(item)
-        const menu = editMenu(item)
         selectAllText(item)
         if (data.touch) {
             tap(item, point.x, point.y)
         } else {
             mouseClick(item, point.x, point.y)
         }
-        tryCompare(menu, "opened", true)
+        tryVerify(function() { return menuOpened(item) })
         tryCompare(item, "selectedText", "alpha beta gamma")
-        verify(menu.opened)
+        verify(menuOpened(item))
     }
 
     // A tap on a selection handle opens the edit menu and keeps the selection
@@ -197,7 +201,6 @@ TestCase {
     function test_tapOnHandleOpensMenu(data) {
         const window = createWindow()
         const item = window.field
-        const menu = editMenu(item)
         item.forceActiveFocus()
         item.select(6, 10)
         const handle = selectionHandles(item)[data.handle]
@@ -207,16 +210,15 @@ TestCase {
         } else {
             mouseClick(handle, handle.width / 2, handle.height / 2)
         }
-        tryCompare(menu, "opened", true)
+        tryVerify(function() { return menuOpened(item) })
         tryCompare(item, "selectedText", "beta")
-        verify(menu.opened)
+        verify(menuOpened(item))
     }
 
     // Dragging a handle changes the selection and leaves the menu closed
     function test_dragHandleKeepsMenuClosed() {
         const window = createWindow()
         const item = window.field
-        const menu = editMenu(item)
         item.forceActiveFocus()
         item.select(6, 10)
         const handle = selectionHandles(item)[1]
@@ -230,21 +232,20 @@ TestCase {
         mouseRelease(item, target.x, start.y)
         compare(item.selectedText, "beta gamma")
         wait(50)
-        compare(menu.opened, false)
+        verify(!menuOpened(item))
     }
 
     // A tap beside the selection moves the cursor and leaves the menu closed
     function test_tapBesideSelection() {
         const window = createWindow()
         const item = window.field
-        const menu = editMenu(item)
         item.forceActiveFocus()
         item.select(6, 10)
         const rect = item.positionToRectangle(2)
         tap(item, rect.x, rect.y + rect.height / 2)
         tryCompare(item, "selectedText", "")
         wait(50)
-        compare(menu.opened, false)
+        verify(!menuOpened(item))
     }
 
     // A long press on the selection opens the edit menu and keeps the selection
@@ -252,15 +253,14 @@ TestCase {
         const window = createWindow()
         const item = window.field
         const point = wordPoint(item)
-        const menu = editMenu(item)
         selectAllText(item)
         const sequence = touchEvent(item)
         sequence.press(0, item, point.x, point.y).commit()
         wait(Qt.styleHints.mousePressAndHoldInterval + 200)
         sequence.release(0, item, point.x, point.y).commit()
-        tryCompare(menu, "opened", true)
+        tryVerify(function() { return menuOpened(item) })
         tryCompare(item, "selectedText", "alpha beta gamma")
-        verify(menu.opened)
+        verify(menuOpened(item))
     }
 
     // A long press still selects the word
@@ -274,5 +274,30 @@ TestCase {
         sequence.release(0, item, point.x, point.y).commit()
         tryCompare(item, "selectedText", "beta")
         verify(item.activeFocus)
+    }
+
+    // A text field that never opens its edit menu does not build it
+    function test_editMenuBuiltOnFirstUse() {
+        const window = createWindow()
+        const loader = editMenuLoader(window.field)
+        verify(!!loader, "Edit menu loader exists")
+        compare(loader.item, null)
+    }
+
+    // A right click opens the menu; its items act on the text field
+    function test_rightClickMenuSelectsAll() {
+        const window = createWindow()
+        const item = window.field
+        const point = wordPoint(item)
+        mouseClick(item, point.x, point.y, Qt.RightButton)
+        tryVerify(function() { return menuOpened(item) })
+        const menu = editMenuLoader(item).item
+        compare(menu.count, 4)
+        const selectAll = menu.itemAt(3)
+        compare(selectAll.text, "Select all")
+        waitForRendering(selectAll)
+        mouseClick(selectAll)
+        tryVerify(function() { return !menuOpened(item) })
+        compare(item.selectedText, "alpha beta gamma")
     }
 }
