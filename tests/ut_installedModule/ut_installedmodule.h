@@ -28,6 +28,9 @@ private slots:
     void types();
     void versions();
     void brokenPage();
+    void themeImports_data();
+    void themeImports();
+    void themeTypeInfo();
 };
 
 #endif // UT_INSTALLEDMODULE_H

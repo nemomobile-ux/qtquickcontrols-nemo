@@ -27,6 +27,9 @@
 
 class Theme : public QObject {
     Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+    QML_ADDED_IN_VERSION(1, 0)
     Q_DISABLE_COPY(Theme)
 
     Q_PROPERTY(float mmScaleFactor READ mmScaleFactor NOTIFY mmScaleFactorChanged)
@@ -75,7 +78,7 @@ class Theme : public QObject {
 
 public:
     explicit Theme(QObject* parent = nullptr);
-    static QObject* qmlInstance(QQmlEngine* engine, QJSEngine* scriptEngine);
+    static Theme* create(QQmlEngine* engine, QJSEngine* scriptEngine);
 
     Q_INVOKABLE bool loadTheme(const QString fileName);
     Q_INVOKABLE float dp(float value);

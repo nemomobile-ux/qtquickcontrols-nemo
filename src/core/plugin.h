@@ -23,13 +23,12 @@
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
 
-class QQuickNemoControlsExtensionPlugin : public QQmlExtensionPlugin {
+class QQuickNemoControlsExtensionPlugin : public QQmlEngineExtensionPlugin {
 public:
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QQmlEngineExtensionInterface_iid FILE "nemo.json")
 public:
     void initializeEngine(QQmlEngine* engine, const char* uri) override;
-    void registerTypes(const char* uri) override;
 };
 
 #endif // QQUICKNEMOCONTROLSEXTENSIONPLUGIN_H

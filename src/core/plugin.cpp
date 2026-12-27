@@ -25,16 +25,9 @@
 void QQuickNemoControlsExtensionPlugin::initializeEngine(QQmlEngine* engine, const char* uri)
 {
     Q_ASSERT(uri == QLatin1String("Nemo"));
-    QQmlExtensionPlugin::initializeEngine(engine, uri);
+    QQmlEngineExtensionPlugin::initializeEngine(engine, uri);
     // Keep a provider that is already there: kremnium (Sailfish.Silica) adds one that also knows Silica icon names
     if (!engine->imageProvider(QStringLiteral("theme"))) {
         engine->addImageProvider(QStringLiteral("theme"), new NemoImageProvider());
     }
-}
-
-void QQuickNemoControlsExtensionPlugin::registerTypes(const char* uri)
-{
-    Q_ASSERT(uri == QLatin1String("Nemo"));
-    qmlRegisterModule(uri, 2, 0);
-    qmlRegisterSingletonType<Theme>(uri, 1, 0, "Theme", &Theme::qmlInstance);
 }

@@ -115,4 +115,37 @@ void Ut_InstalledModule::brokenPage()
     QVERIFY2(error.contains("MissingPage.qml"), qPrintable(error));
 }
 
+// The Theme singleton with every version of the import that apps use
+void Ut_InstalledModule::themeImports_data()
+{
+    QTest::addColumn<QString>("import");
+    QTest::newRow("no version") << "import Nemo";
+    QTest::newRow("1.0") << "import Nemo 1.0";
+    QTest::newRow("2.0") << "import Nemo 2.0";
+}
+
+void Ut_InstalledModule::themeImports()
+{
+    QFETCH(QString, import);
+
+    QQmlEngine engine;
+    engine.addImportPath(INSTALLED_QML_DIR);
+    QQmlComponent component(&engine);
+    component.setData(("import QtQuick\n" + import + "\nQtObject { property real size: Theme.itemHeightSmall }\n").toUtf8(),
+        QUrl::fromLocalFile(QString(INSTALL_ROOT) + "/theme.qml"));
+    std::unique_ptr<QObject> object(component.create());
+    QVERIFY2(object, qPrintable(component.errorString()));
+    QVERIFY(object->property("size").toReal() > 0);
+}
+
+// qmlcachegen compiles the bindings that use Theme into C++ only when the type information describes it
+void Ut_InstalledModule::themeTypeInfo()
+{
+    QFile qmltypes(QString(BUILD_DIR) + "/Nemo/nemocoreplugin.qmltypes");
+    QVERIFY2(qmltypes.open(QIODevice::ReadOnly), qPrintable(qmltypes.fileName()));
+    const QString text = qmltypes.readAll();
+    QVERIFY2(text.contains("\"Nemo/Theme 1.0\""), qPrintable(text));
+    QVERIFY(text.contains("isSingleton: true"));
+}
+
 QTEST_MAIN(Ut_InstalledModule)

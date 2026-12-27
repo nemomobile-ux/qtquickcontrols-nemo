@@ -24,8 +24,11 @@ add_definitions( -DQT_INSTALL_QML="${QT_INSTALL_QML}")
 qt6_add_qml_module(${PACKAGE}
     URI Nemo
     VERSION 2.0
+    PAST_MAJOR_VERSIONS 1
     PLUGIN_TARGET ${PACKAGE}
     NO_GENERATE_PLUGIN_SOURCE
+    CLASS_NAME QQuickNemoControlsExtensionPlugin
+    NO_PLUGIN_OPTIONAL
     SOURCES
         ${SOURCES}
         ${HEADERS}
