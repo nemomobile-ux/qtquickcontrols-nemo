@@ -115,7 +115,9 @@ TextField {
 
             if (button === Qt.RightButton) {
                 control.forceActiveFocus()
-                editMenu.popup()
+                editMenuLoader.active = true
+                const menu = editMenuLoader.item as Menu
+                menu.popup()
                 return
             }
 
@@ -131,69 +133,81 @@ TextField {
     function openEditMenu() {
         var selStart = control.selectionStart
         var selEnd = control.selectionEnd
-        editMenu.popup(control, control.positionToRectangle(selStart).x, control.height + Theme.itemSpacingSmall)
+        editMenuLoader.active = true
+        const menu = editMenuLoader.item as Menu
+        menu.popup(control, control.positionToRectangle(selStart).x, control.height + Theme.itemSpacingSmall)
         Qt.callLater(function() { control.select(selStart, selEnd) })
     }
 
-    Menu {
-        id: editMenu
-        modal: false
-        dim: false
-        closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
-        topPadding: Theme.itemSpacingExtraSmall
-        bottomPadding: Theme.itemSpacingExtraSmall
+    // Created on first use: most text fields never open it
+    Loader {
+        id: editMenuLoader
+        active: false
+        sourceComponent: editMenuComponent
+    }
 
-        background: Rectangle {
-            implicitWidth: Theme.itemWidthMedium
-            color: Theme.backgroundColor
-            border.color: Theme.fillDarkColor
-            border.width: 1
-            radius: Theme.dp(4)
-        }
-
-        delegate: MenuItem {
-            id: menuItem
-            visible: enabled
-            implicitWidth: Theme.itemWidthMedium
-            implicitHeight: enabled ? Theme.itemHeightSmall : 0
-            height: implicitHeight
-            leftPadding: Theme.itemSpacingMedium
-            rightPadding: Theme.itemSpacingMedium
-
-            contentItem: Text {
-                text: menuItem.text
-                font.pixelSize: Theme.fontSizeMedium
-                font.family: Theme.fontFamily
-                color: menuItem.enabled ? Theme.textColor : Theme.fillColor
-                horizontalAlignment: Text.AlignLeft
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-            }
+    Component {
+        id: editMenuComponent
+        Menu {
+            parent: control
+            modal: false
+            dim: false
+            closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+            topPadding: Theme.itemSpacingExtraSmall
+            bottomPadding: Theme.itemSpacingExtraSmall
 
             background: Rectangle {
-                color: menuItem.highlighted ? Theme.fillDarkColor : "transparent"
+                implicitWidth: Theme.itemWidthMedium
+                color: Theme.backgroundColor
+                border.color: Theme.fillDarkColor
+                border.width: 1
+                radius: Theme.dp(4)
             }
-        }
 
-        Action {
-            text: qsTr("Cut")
-            enabled: control.selectedText.length > 0 && !control.readOnly
-            onTriggered: control.cut()
-        }
-        Action {
-            text: qsTr("Copy")
-            enabled: control.selectedText.length > 0
-            onTriggered: control.copy()
-        }
-        Action {
-            text: qsTr("Paste")
-            enabled: control.canPaste && !control.readOnly
-            onTriggered: control.paste()
-        }
-        Action {
-            text: qsTr("Select all")
-            enabled: control.text.length > 0
-            onTriggered: control.selectAll()
+            delegate: MenuItem {
+                id: menuItem
+                visible: enabled
+                implicitWidth: Theme.itemWidthMedium
+                implicitHeight: enabled ? Theme.itemHeightSmall : 0
+                height: implicitHeight
+                leftPadding: Theme.itemSpacingMedium
+                rightPadding: Theme.itemSpacingMedium
+
+                contentItem: Text {
+                    text: menuItem.text
+                    font.pixelSize: Theme.fontSizeMedium
+                    font.family: Theme.fontFamily
+                    color: menuItem.enabled ? Theme.textColor : Theme.fillColor
+                    horizontalAlignment: Text.AlignLeft
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+
+                background: Rectangle {
+                    color: menuItem.highlighted ? Theme.fillDarkColor : "transparent"
+                }
+            }
+
+            Action {
+                text: qsTr("Cut")
+                enabled: control.selectedText.length > 0 && !control.readOnly
+                onTriggered: control.cut()
+            }
+            Action {
+                text: qsTr("Copy")
+                enabled: control.selectedText.length > 0
+                onTriggered: control.copy()
+            }
+            Action {
+                text: qsTr("Paste")
+                enabled: control.canPaste && !control.readOnly
+                onTriggered: control.paste()
+            }
+            Action {
+                text: qsTr("Select all")
+                enabled: control.text.length > 0
+                onTriggered: control.selectAll()
+            }
         }
     }
 
