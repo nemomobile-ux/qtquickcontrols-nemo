@@ -10,6 +10,7 @@ private slots:
     void initTestCase();
     void checkWarning();
     void hiddenActionsTakeNoClicks();
+    void clickedActionHidesActions();
     void pressedOnLightTheme();
     void themeIconColorized();
     void fileIconColorized();
