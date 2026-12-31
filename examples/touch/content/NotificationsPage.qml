@@ -112,21 +112,25 @@ Page {
             text: qsTr("Progress notification")
             onClicked:{
                 progressNotify.summary = "Hello Nemo! You have a progress notification"
+                progressNotify.progress = 0
                 progressNotify.publish()
                 progressTimer.start()
             }
         }
     }
 
+    // Each step is published; a finished progress notification is closed
     Timer{
         id: progressTimer
         interval:1000
         repeat: true
         onTriggered: {
-            if(progressNotify.progress == 1) {
+            if(progressNotify.progress >= 1) {
                 progressTimer.stop();
+                progressNotify.close()
             } else {
-                progressNotify.progress = progressNotify.progress + 0.1
+                progressNotify.progress = Math.round(progressNotify.progress * 10 + 1) / 10
+                progressNotify.publish()
             }
         }
     }
