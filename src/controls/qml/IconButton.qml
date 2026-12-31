@@ -55,6 +55,10 @@ Button {
         }
     }
 
+    // A theme icon without a color is white: draw it in the text color, so it shows in a light theme too
+    readonly property string _normalSource: source.startsWith("image://theme/") && source.indexOf("?") === -1
+                                            ? source + "?" + Theme.textColor : source
+
     onPressedChanged: {
         if (pressed) {
             pressTimer.start()
@@ -69,7 +73,7 @@ Button {
     }
 
     background: Image {
-        readonly property string picture: control._showPress ? control.highlightSource : control.source
+        readonly property string picture: control._showPress ? control.highlightSource : control._normalSource
         fillMode: Image.PreserveAspectFit
         opacity: control.enabled ? 1.0 : 0.5
         // A plain path is a file, not a path in the resources of this plugin
