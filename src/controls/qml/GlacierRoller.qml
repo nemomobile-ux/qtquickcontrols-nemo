@@ -79,7 +79,7 @@ Item {
         property bool showRow: false
 
         interactive: activated
-        width: parent.width-Theme.itemWidthSmall
+        width: parent.width - glacierRoller.labelLeftMargin - glacierRoller.viewLeftMargin
         height: Theme.itemHeightMedium
         clip: true
 
