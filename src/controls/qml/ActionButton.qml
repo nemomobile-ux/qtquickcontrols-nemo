@@ -30,10 +30,12 @@
 ****************************************************************************************/
 import QtQuick
 
+import Nemo
+
 Item {
     id: actionButton
 
-    property alias iconSource: actionButtonImage.source
+    property string iconSource
 
     signal clicked();
 
@@ -42,6 +44,9 @@ Item {
 
     Image{
         id: actionButtonImage
+        // A theme icon without a color is white: draw it in the text color, so it shows in a light theme too
+        source: actionButton.iconSource.startsWith("image://theme/") && actionButton.iconSource.indexOf("?") === -1
+                ? actionButton.iconSource + "?" + Theme.textColor : actionButton.iconSource
         width: parent.height*0.6
         height: width
 

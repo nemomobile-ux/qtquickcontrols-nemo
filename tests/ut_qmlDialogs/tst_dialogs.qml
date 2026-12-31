@@ -201,6 +201,33 @@ Item {
             compare(image.source.toString(), data.source)
         }
 
+        function test_dialogIcon_data() {
+            return [
+                {tag: "Dialog theme icon", component: simpleComponent, icon: "image://theme/info", colorized: true,
+                 source: "image://theme/info?" + Theme.textColor},
+                {tag: "Dialog not colorized", component: simpleComponent, icon: "image://theme/info",
+                 colorized: false, source: "image://theme/info"},
+                {tag: "Dialog file", component: simpleComponent, icon: "file:///tmp/picture.png", colorized: true,
+                 source: "file:///tmp/picture.png"},
+                {tag: "CustomDialog theme icon", component: customComponent, icon: "image://theme/info",
+                 colorized: true, source: "image://theme/info?" + Theme.textColor},
+                {tag: "CustomDialog not colorized", component: customComponent, icon: "image://theme/info",
+                 colorized: false, source: "image://theme/info"}
+            ]
+        }
+
+        // A white theme icon is painted in the text color by default, so it does not vanish on a light background
+        function test_dialogIcon(data) {
+            const dialog = createTemporaryObject(data.component, root, {inline: false, icon: data.icon})
+            if (!data.colorized) {
+                dialog.iconColorized = false
+            }
+            dialog.open()
+            const image = iconImage(dialog, data.icon)
+            verify(image.visible)
+            compare(image.source.toString(), data.source)
+        }
+
         function test_selectionNeedsChoice() {
             const dialog = createTemporaryObject(selectionComponent, root)
             dialog.open()
