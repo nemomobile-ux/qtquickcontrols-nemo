@@ -15,6 +15,7 @@ private slots:
     void themeIconColorized();
     void fileIconColorized();
     void arrowColorized();
+    void outsideTapHidesActions();
 
 private:
     QTemporaryDir m_themeDir;

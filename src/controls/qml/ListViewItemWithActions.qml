@@ -104,6 +104,22 @@ Item {
         }
     }
 
+    // While the actions are open, a press anywhere outside the item hides them. The press still goes on to the
+    // item below it.
+    MouseArea {
+        parent: listViewItemWithActions.Window.contentItem
+        anchors.fill: parent
+        z: 1000
+        visible: listArea.x > 0
+        onPressed: (event) => {
+            const point = mapToItem(listViewItemWithActions, event.x, event.y)
+            if (!listViewItemWithActions.contains(point)) {
+                listArea.x = 0
+            }
+            event.accepted = false
+        }
+    }
+
     // The effect which shows the pressed state
     Rectangle{
         id: background
