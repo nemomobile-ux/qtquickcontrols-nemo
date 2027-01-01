@@ -36,6 +36,9 @@ import Nemo
 Item {
     id: container
     clip: true
+    // A size of its own, e.g. for anchors.centerIn
+    implicitWidth: Theme.itemHeightExtraLarge
+    implicitHeight: Theme.itemHeightExtraLarge
 
     function stop() {
         if(state=="enabled") {
