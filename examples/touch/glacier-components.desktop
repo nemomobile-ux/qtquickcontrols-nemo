@@ -2,8 +2,12 @@
 Type=Application
 Name=Glacier components
 Categories=Applications;
-Exec=env QT_QUICK_CONTROLS_STYLE=Nemo /usr/bin/glacier-components
+Exec=/usr/bin/glacier-components
 Icon=icon-app-components
 
 X-Desktop-File-Install-Version=0.20
 
+[X-Sailjail]
+Permissions=
+OrganizationName=org.nemomobile
+ApplicationName=glacier-components
