@@ -55,15 +55,98 @@ TextArea {
         }
     }
 
-    // As in TextField: a double tap selects the word under the finger
+    // As in TextField: a double tap selects the word under the finger, a tap or a long press on the selection or a
+    // right click opens the edit menu. A long press elsewhere selects the word and opens the menu at once, also in a
+    // read-only text with selectByMouse off, where a drag scrolls the Flickable around it.
     TapHandler {
+        id: editMenuHandler
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchScreen
-        onTapped: function(eventPoint) {
-            if (tapCount === 2) {
+        acceptedButtons: Qt.RightButton | Qt.LeftButton
+        property int selectionStartAtPress: 0
+        property int selectionEndAtPress: 0
+        property bool selectedByLongPress: false
+        onPressedChanged: {
+            if (pressed) {
+                selectionStartAtPress = control.selectionStart
+                selectionEndAtPress = control.selectionEnd
+                selectedByLongPress = false
+            } else if (selectedByLongPress) {
+                // TextEdit moves the cursor when a touch ends, which clears the selection of the long press
+                const selStart = control.selectionStart
+                const selEnd = control.selectionEnd
+                Qt.callLater(function() { control.select(selStart, selEnd) })
+            }
+        }
+
+        // Whether the point was on the selection that existed before the press; below the last line positionAt()
+        // gives the end of the text, which is not on it
+        function insidePressSelection(position) {
+            const pos = control.positionAt(position.x, position.y)
+            const rect = control.positionToRectangle(pos)
+            return selectionEndAtPress > selectionStartAtPress
+                && pos >= selectionStartAtPress
+                && pos <= selectionEndAtPress
+                && position.y <= rect.y + rect.height
+        }
+
+        onLongPressed: {
+            control.forceActiveFocus()
+            if (insidePressSelection(editMenuHandler.point.position)) {
+                control.select(selectionStartAtPress, selectionEndAtPress)
+            } else {
+                control.cursorPosition = control.positionAt(editMenuHandler.point.position.x,
+                                                            editMenuHandler.point.position.y)
+                control.selectWord()
+            }
+            if (control.selectedText.length > 0)
+                control.openEditMenu()
+            selectedByLongPress = true
+        }
+        onTapped: function(eventPoint, button) {
+            if (button !== Qt.RightButton && tapCount === 2) {
                 Qt.inputMethod.commit()
                 control.forceActiveFocus()
                 control.cursorPosition = control.positionAt(eventPoint.position.x, eventPoint.position.y)
                 control.selectWord()
+                return
+            }
+
+            if (button === Qt.RightButton) {
+                control.forceActiveFocus()
+                editMenuLoader.active = true
+                const menu = editMenuLoader.item as Menu
+                menu.popup()
+                return
+            }
+
+            if (insidePressSelection(eventPoint.position)) {
+                control.select(selectionStartAtPress, selectionEndAtPress)
+                control.openEditMenu()
+            } else if (!control.selectByMouse) {
+                // Nothing else clears the selection then
+                control.deselect()
+            }
+        }
+    }
+
+    // Opens the edit menu under the end of the selection; the menu takes the focus, which would clear the selection
+    function openEditMenu() {
+        const selStart = control.selectionStart
+        const selEnd = control.selectionEnd
+        const endRect = control.positionToRectangle(selEnd)
+        editMenuLoader.active = true
+        const menu = editMenuLoader.item as Menu
+        menu.popup(control, endRect.x, endRect.y + endRect.height + Theme.itemSpacingSmall)
+        Qt.callLater(function() { control.select(selStart, selEnd) })
+    }
+
+    // Created on first use: most text areas never open it
+    Loader {
+        id: editMenuLoader
+        active: false
+        sourceComponent: Component {
+            EditMenu {
+                editor: control
             }
         }
     }

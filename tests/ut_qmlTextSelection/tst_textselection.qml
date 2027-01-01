@@ -14,6 +14,9 @@ TestCase {
         ApplicationWindow {
             property alias field: field
             property alias area: area
+            property alias viewer: viewer
+            property alias viewerText: viewerText
+            property alias note: note
 
             width: 400
             height: 800
@@ -30,6 +33,32 @@ TestCase {
                     y: 300
                     width: parent.width
                     text: "alpha beta gamma"
+                }
+                // A short read-only text in a higher area
+                TextArea {
+                    id: note
+                    y: 0
+                    width: parent.width
+                    height: 90
+                    readOnly: true
+                    selectByMouse: false
+                    text: "alpha beta gamma"
+                }
+                // A text viewer: a drag scrolls, the text cannot be edited
+                Flickable {
+                    id: viewer
+                    y: 450
+                    width: parent.width
+                    height: 200
+                    contentHeight: viewerText.height
+                    clip: true
+                    TextArea {
+                        id: viewerText
+                        width: viewer.width
+                        readOnly: true
+                        selectByMouse: false
+                        text: "alpha beta gamma" + "\nline".repeat(40)
+                    }
                 }
             }
         }
@@ -132,7 +161,7 @@ TestCase {
 
     function menuOpened(item) {
         const loader = editMenuLoader(item)
-        return loader.item !== null && loader.item.opened
+        return loader !== null && loader.item !== null && loader.item.opened
     }
 
     // A double click selects the word and leaves the edit menu closed, so the text field keeps the focus
@@ -299,5 +328,97 @@ TestCase {
         mouseClick(selectAll)
         tryVerify(function() { return !menuOpened(item) })
         compare(item.selectedText, "alpha beta gamma")
+    }
+
+    function longPress(item, x, y, touch) {
+        if (touch) {
+            const sequence = touchEvent(item)
+            sequence.press(0, item, x, y).commit()
+            wait(Qt.styleHints.mousePressAndHoldInterval + 200)
+            sequence.release(0, item, x, y).commit()
+        } else {
+            mousePress(item, x, y)
+            wait(Qt.styleHints.mousePressAndHoldInterval + 200)
+            mouseRelease(item, x, y)
+        }
+    }
+
+    // A long press in a read-only TextArea selects the word and opens the menu without Cut and Paste
+    function test_longPressReadOnlyOpensMenu_data() {
+        return [
+            {tag: "touch", touch: true},
+            {tag: "mouse", touch: false}
+        ]
+    }
+
+    function test_longPressReadOnlyOpensMenu(data) {
+        const window = createWindow()
+        const item = window.viewerText
+        const point = wordPoint(item)
+        longPress(item, point.x, point.y, data.touch)
+        tryCompare(item, "selectedText", "beta")
+        tryVerify(function() { return menuOpened(item) })
+        const menu = editMenuLoader(item).item
+        verify(!menu.itemAt(0).visible, "Cut hidden")
+        verify(menu.itemAt(1).visible, "Copy shown")
+        verify(!menu.itemAt(2).visible, "Paste hidden")
+        const selectAll = menu.itemAt(3)
+        // The UI tests of the apps find the items by these names
+        compare(selectAll.objectName, "editMenuSelectAll")
+        waitForRendering(selectAll)
+        mouseClick(selectAll)
+        tryVerify(function() { return !menuOpened(item) })
+        compare(item.selectedText, item.text)
+    }
+
+    // A long press in an editable TextArea also selects the word and opens the menu
+    function test_longPressTextAreaOpensMenu() {
+        const window = createWindow()
+        const item = window.area
+        const point = wordPoint(item)
+        longPress(item, point.x, point.y, true)
+        tryCompare(item, "selectedText", "beta")
+        tryVerify(function() { return menuOpened(item) })
+        verify(editMenuLoader(item).item.itemAt(0).visible, "Cut shown")
+    }
+
+    // A tap beside the selection clears it, also without selectByMouse
+    function test_tapClearsReadOnlySelection() {
+        const window = createWindow()
+        const item = window.viewerText
+        item.select(6, 10)
+        const rect = item.positionToRectangle(2)
+        tap(item, rect.x, rect.y + rect.height / 2)
+        tryCompare(item, "selectedText", "")
+        wait(50)
+        verify(!menuOpened(item))
+    }
+
+    // A tap below the text clears the selection, though positionAt() gives the end of the selected text there
+    function test_tapBelowTextClearsSelection() {
+        const window = createWindow()
+        const item = window.note
+        item.selectAll()
+        tap(item, item.width / 2, item.height - 10)
+        tryCompare(item, "selectedText", "")
+        wait(50)
+        verify(!menuOpened(item))
+    }
+
+    // A drag in the read-only TextArea scrolls the Flickable and selects nothing
+    function test_dragScrollsReadOnly() {
+        const window = createWindow()
+        const item = window.viewerText
+        const view = window.viewer
+        const x = view.width / 2
+        const sequence = touchEvent(view)
+        sequence.press(0, view, x, 180).commit()
+        for (let y = 170; y >= 20; y -= 10) {
+            sequence.move(0, view, x, y).commit()
+        }
+        sequence.release(0, view, x, 20).commit()
+        tryVerify(function() { return window.viewer.contentY > 0 })
+        compare(item.selectedText, "")
+        verify(!menuOpened(item))
     }
 }
