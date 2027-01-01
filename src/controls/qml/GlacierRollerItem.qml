@@ -28,12 +28,31 @@ Rectangle{
     property alias cWidth: dataLine.width
 
     default property alias contentItem: dataLine.children
+    // Room for the content: the arrow and its margin stay in the roller
+    readonly property real maxContentWidth: width - arrowDown.width * 3
+
     Rectangle{
         id: dataLine
-        width: childrenRect.width
+        width: Math.min(childrenRect.width, glacierRollerItem.maxContentWidth)
         height: parent.height
         color: "transparent"
+        clip: childrenRect.width > width
         anchors.verticalCenter: glacierRollerItem.verticalCenter
+    }
+
+    // A text wider than the roller ends with an ellipsis instead of being cut, as at a large scale
+    function fitText(text) {
+        text.elide = Text.ElideRight
+        text.width = Qt.binding(function() { return Math.min(text.implicitWidth, glacierRollerItem.maxContentWidth) })
+    }
+
+    Component.onCompleted: {
+        for (let i = 0; i < dataLine.children.length; i++) {
+            const child = dataLine.children[i]
+            if (child.elide !== undefined && child.width === child.implicitWidth) {
+                fitText(child)
+            }
+        }
     }
 
     NemoIcon {
