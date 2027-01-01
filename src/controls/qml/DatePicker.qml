@@ -88,7 +88,7 @@ Item {
                 top: parent.top
                 topMargin: (Theme.itemHeightLarge-Theme.itemHeightMedium)/2
             }
-            source: "image://theme/caret-left"
+            source: "image://theme/caret-left?" + Theme.textColor
 
             MouseArea{
                 anchors.fill: parent
@@ -122,7 +122,7 @@ Item {
                 top: parent.top
                 topMargin: (Theme.itemHeightLarge-Theme.itemHeightMedium)/2
             }
-            source: "image://theme/caret-right"
+            source: "image://theme/caret-right?" + Theme.textColor
 
             MouseArea{
                 anchors.fill: parent

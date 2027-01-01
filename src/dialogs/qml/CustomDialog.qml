@@ -16,7 +16,8 @@ Item {
     property alias acceptEnabled: accept.enabled
     property alias headingText: heading.text
     property alias subLabelText: subLabel.text
-    property bool iconColorized
+    // Theme icons are painted in the text color, as in QueryDialog
+    property bool iconColorized: true
     property list<Item> content;
 
     property real bgOpacity: 1;
@@ -109,7 +110,8 @@ Item {
                 objectName: "dialogIcon"
                 // A plain path is a file, not a path in the resources of this plugin
                 readonly property string file: shell.icon.startsWith("/") ? "file://" + shell.icon : shell.icon
-                source: icon.file + ( shell.iconColorized ? "?" + Theme.textColor : "" )
+                source: shell.iconColorized && shell.icon.startsWith("image://theme/")
+                        ? shell.icon + "?" + Theme.textColor : icon.file
                 width: Theme.itemHeightMedium
                 height: width
                 anchors{

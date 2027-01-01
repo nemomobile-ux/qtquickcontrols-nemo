@@ -41,6 +41,8 @@ Item {
     z: 999
 
     property string icon: ""
+    // Theme icons are painted in the text color, as in QueryDialog
+    property bool iconColorized: true
     property bool inline: true
 
     function open(){
@@ -96,7 +98,9 @@ Item {
     Image{
         id: icon
         // A plain path is a file, not a path in the resources of this plugin
-        source: shell.icon.startsWith("/") ? "file://" + shell.icon : shell.icon
+        readonly property string file: shell.icon.startsWith("/") ? "file://" + shell.icon : shell.icon
+        source: shell.iconColorized && shell.icon.startsWith("image://theme/") ? shell.icon + "?" + Theme.textColor
+                                                                             : icon.file
         width: Theme.itemHeightMedium
         height: width
         anchors{
