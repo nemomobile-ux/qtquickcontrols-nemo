@@ -133,6 +133,12 @@ Item {
             if(actions.length > 3) {
                 console.warn("Use more 3 actions is not good idea!")
             }
+            // A clicked action hides the actions: they must not stay open under a page or dialog that it opens
+            for (const action of listViewItemWithActions.actions) {
+                if (action.clicked) {
+                    action.clicked.connect(() => { listArea.x = 0 })
+                }
+            }
         }
     }
 

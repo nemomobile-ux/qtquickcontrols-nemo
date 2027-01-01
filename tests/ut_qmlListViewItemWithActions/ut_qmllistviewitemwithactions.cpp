@@ -66,6 +66,27 @@ void Ut_QmlListViewItemWithActions::hiddenActionsTakeNoClicks()
     delete test;
 }
 
+// A clicked action hides the actions, so they do not stay open under the page that the action opens
+void Ut_QmlListViewItemWithActions::clickedActionHidesActions()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/actions.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QObject* root = test->rootObject();
+
+    QTest::mousePress(test, Qt::LeftButton, Qt::NoModifier, QPoint(400, 50));
+    QTest::qWait(1200);
+    QTest::mouseRelease(test, Qt::LeftButton, Qt::NoModifier, QPoint(400, 50));
+    QTest::qWait(400);
+    QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(250, 50));
+    QCOMPARE(root->property("actionClicks").toInt(), 1);
+
+    // Hidden again: the place of the action shows the item
+    QTest::qWait(400);
+    QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(250, 50));
+    QCOMPARE(root->property("actionClicks").toInt(), 1);
+    delete test;
+}
+
 // A pressed item darkens the white background of the light orange theme
 void Ut_QmlListViewItemWithActions::pressedOnLightTheme()
 {
