@@ -124,10 +124,9 @@ Item {
             verticalCenter: parent.verticalCenter
         }
 
-        width: tools ? (toolsLayoutItem.height * Math.min(maxNumberOfToolButtons, tools.length)) : 0
+        // Room for every tool: a Row wider than its container ran off the screen at the end of the header
+        width: tools ? toolsLayoutItem.height * tools.length : 0
         height: toolsLayoutItem.height
-
-        property int maxNumberOfToolButtons: 3
 
         Row {
             id: toolsRow
