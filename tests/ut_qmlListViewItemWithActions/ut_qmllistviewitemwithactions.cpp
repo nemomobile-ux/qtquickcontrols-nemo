@@ -190,4 +190,26 @@ void Ut_QmlListViewItemWithActions::arrowColorized()
     delete test;
 }
 
+// A tap outside the item hides its actions
+void Ut_QmlListViewItemWithActions::outsideTapHidesActions()
+{
+    QmlTest* test = new QmlTest(QString(SOURCE_DIR) + "/tests/ut_qmlListViewItemWithActions/actions.qml");
+    QVERIFY(QTest::qWaitForWindowExposed(test));
+    QObject* root = test->rootObject();
+
+    QTest::mousePress(test, Qt::LeftButton, Qt::NoModifier, QPoint(400, 50));
+    QTest::qWait(1200);
+    QTest::mouseRelease(test, Qt::LeftButton, Qt::NoModifier, QPoint(400, 50));
+    QTest::qWait(400);
+
+    // Empty space left of the item
+    QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(50, 50));
+    QTest::qWait(400);
+
+    // Hidden again: the place of the action shows the item
+    QTest::mouseClick(test, Qt::LeftButton, Qt::NoModifier, QPoint(250, 50));
+    QCOMPARE(root->property("actionClicks").toInt(), 0);
+    delete test;
+}
+
 QTEST_MAIN(Ut_QmlListViewItemWithActions)
