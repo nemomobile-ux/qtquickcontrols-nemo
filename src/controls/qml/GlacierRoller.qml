@@ -161,6 +161,7 @@ Item {
             view.highlightRangeMode = PathView.StrictlyEnforceRange
             view.snapMode = PathView.SnapToItem
             activateAnimations.start()
+            scrollIntoView()
         }
         else
         {
@@ -171,6 +172,36 @@ Item {
             view.positionViewAtIndex(currentIndex, PathView.Center)
             select(currentIndex)
         }
+    }
+
+    // A roller at the bottom of a page opens below the screen: scroll the page so that the whole open roller shows
+    function scrollIntoView() {
+        let flickable = glacierRoller.parent
+        while (flickable && flickable.contentY === undefined) {
+            flickable = flickable.parent
+        }
+        if (!flickable) {
+            return
+        }
+        let top = glacierRoller.mapToItem(flickable.contentItem, 0, 0).y
+        let bottom = glacierRoller.mapToItem(flickable.contentItem, 0, view.y + itemHeight*activateSize).y
+        let contentY = flickable.contentY
+        if (bottom > contentY + flickable.height) {
+            contentY = bottom - flickable.height
+        }
+        if (top < contentY) {
+            contentY = top
+        }
+        scrollAnimation.target = flickable
+        scrollAnimation.to = contentY
+        scrollAnimation.start()
+    }
+
+    NumberAnimation {
+        id: scrollAnimation
+        property: "contentY"
+        duration: 150
+        easing.type: Easing.InCubic
     }
 
     ParallelAnimation {
