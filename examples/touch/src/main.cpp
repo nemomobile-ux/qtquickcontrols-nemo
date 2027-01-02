@@ -50,7 +50,7 @@ int main(int argc, char* argv[])
     setenv("QT_QUICK_CONTROLS_STYLE", "Nemo", 1);
 
     QGuiApplication* app = GlacierApp::app(argc, argv);
-    app->setOrganizationName("NemoMobile");
+    app->setOrganizationName("org.nemomobile");
 
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
     QScreen* sc = app->primaryScreen();
